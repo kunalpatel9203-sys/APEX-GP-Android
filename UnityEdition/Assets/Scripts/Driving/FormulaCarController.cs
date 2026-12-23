@@ -38,7 +38,8 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float steeringResponse = 8f;
     [SerializeField, Range(0.7f, 2.2f)] private float steeringCurveExponent = 1.35f;
     [SerializeField, Range(0f, 0.6f)] private float highSpeedSteeringReduction = 0.22f;
-    [SerializeField, Min(0f)] private float antiRollForce = 7200f;
+    [SerializeField, Min(0f)] private float frontAntiRollForce = 7600f;
+    [SerializeField, Min(0f)] private float rearAntiRollForce = 6800f;
     [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.38f, 0.08f);
     [SerializeField, Min(0f)] private float pitchDamping = 1.8f;
     [SerializeField, Min(0f)] private float rollDamping = 2.4f;
@@ -166,8 +167,8 @@ public sealed class FormulaCarController : MonoBehaviour
         ApplyDriveAndBrakes();
         ApplyAerodynamics();
         ApplyChassisDamping();
-        ApplyAntiRoll(frontLeft, frontRight);
-        ApplyAntiRoll(rearLeft, rearRight);
+        ApplyAntiRoll(frontLeft, frontRight, frontAntiRollForce);
+        ApplyAntiRoll(rearLeft, rearRight, rearAntiRollForce);
         TryBindWheelVisuals();
         UpdateWheel(frontLeft, frontLeftVisual);
         UpdateWheel(frontRight, frontRightVisual);
@@ -353,11 +354,11 @@ public sealed class FormulaCarController : MonoBehaviour
         body.AddRelativeTorque(dampingTorque, ForceMode.Acceleration);
     }
 
-    private void ApplyAntiRoll(WheelCollider left, WheelCollider right)
+    private void ApplyAntiRoll(WheelCollider left, WheelCollider right, float stiffness)
     {
         float leftTravel = SuspensionTravel(left);
         float rightTravel = SuspensionTravel(right);
-        float force = (leftTravel - rightTravel) * antiRollForce;
+        float force = (leftTravel - rightTravel) * stiffness;
         if (left.GetGroundHit(out WheelHit leftHit))
             body.AddForceAtPosition(left.transform.up * -force, leftHit.point);
         if (right.GetGroundHit(out WheelHit rightHit))
