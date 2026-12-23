@@ -1,27 +1,42 @@
-# APEX GP — Unity Edition (Driving Prototype)
+# APEX GP — Unity Edition (Driving Foundation)
 
-This is a separate Unity source starter alongside the existing browser/Three.js game in `docs/`. The current GitHub Pages build remains unchanged.
+This is the Unity/C# source track alongside the existing browser prototype in `docs/`. The Unity source has not yet been compiled or play-tested in the Unity Editor. GitHub Pages does not run Unity C#.
 
-## Current milestone: first driving controller
+## Driving systems implemented
 
-Files:
-- `Assets/Scripts/Driving/FormulaCarController.cs` — WheelCollider-based car controller, mobile input API, speed-sensitive steering, braking balance, downforce, lateral damping and basic anti-roll.
-- `Assets/Scripts/Driving/MobileDriveButton.cs` — pointer-down/up bridge for mobile UI buttons.
+- `Assets/Scripts/Driving/FormulaCarController.cs`
+  - Four-wheel `WheelCollider` drivetrain with adjustable front/rear torque split.
+  - Speed-sensitive steering with a simple Ackermann angle approximation.
+  - Automatic gearbox, RPM estimate, shift cut and engine braking.
+  - Brake balance, slip-triggered ABS and traction control.
+  - Downforce, aerodynamic drag, lateral stability and anti-roll force.
+  - Per-wheel tyre wear and temperature grip modifiers.
+  - Public telemetry properties: speed, gear, RPM, average tyre wear and temperature.
+- `Assets/Scripts/Driving/MobileDriveButton.cs`
+  - Touch-and-hold accelerator/brake/steering buttons.
+  - One-tap shift-up and shift-down buttons.
+- `Assets/Scripts/Driving/MobileSteeringPad.cs`
+  - Analogue touch steering: drag left/right and release to centre.
+- `Assets/Scripts/Vehicle/FormulaCarVisualBuilder.cs`
+  - Original procedural open-wheel placeholder model. It is not a finished production vehicle mesh.
 
-## Unity setup required
+## Unity scene setup
 
-1. Create/open a Unity 3D project (Unity 2022.3 LTS or newer recommended).
-2. Copy the `Assets` folder from this directory into the Unity project.
-3. Create a car root GameObject with a Rigidbody and this controller.
-4. Add four WheelColliders and assign them in the Inspector; assign matching wheel mesh transforms.
-5. Add a ground collider and a simple test track with colliders.
-6. Create four Canvas UI buttons (accelerator, brake, left, right), attach `MobileDriveButton` to each, assign the car and choose its Input Kind.
-7. Tune WheelCollider suspension, friction curves, torque, brake balance and downforce for the chosen car.
+Recommended baseline: Unity 2022.3 LTS or newer, 3D project.
 
-## Android-only constraint
+1. Copy this folder's `Assets` directory into a Unity project.
+2. Create a car root with a Rigidbody and `FormulaCarController`.
+3. Add four WheelColliders, positioned at the wheel hubs. Assign front-left, front-right, rear-left and rear-right fields.
+4. Set the WheelCollider radius to match the tyre mesh. A reasonable starting point is suspension distance 0.10–0.16 m, spring 35,000–55,000 N/m and damper 4,000–7,000 N·s/m. Tune to the car mass and scene scale.
+5. Assign wheel visual transforms. The procedural visual builder's wheels are placeholders; for correct animated wheel rotation, use separate wheel mesh transforms aligned with each WheelCollider.
+6. Add a track with colliders and a Rigidbody-safe ground surface. Ensure the car's local forward direction is +Z.
+7. Add an EventSystem and Canvas. For simple buttons, attach `MobileDriveButton` and assign its Input Kind. For a steering pad, add `MobileSteeringPad` to a UI Image/Panel and assign the car.
+8. Start with automatic gearbox enabled. Tune tyre friction curves on the WheelColliders, then tune controller torque, downforce, brake balance and assists in the Inspector.
 
-GitHub Pages cannot compile a Unity Android APK. This repository currently has a browser game, not a configured Unity cloud-build pipeline. Building an APK requires a Unity build environment (local editor or a compatible remote build service/account). These source files are the first implementation step; they are not yet an installable APK or a complete Monoposto-like game.
+## Android-only build limitation
 
-## Important scope
+These are source files, not an APK. A Unity Editor/build environment is still required to create and validate an Android build. GitHub Pages cannot compile Unity projects, and no cloud build pipeline is configured in this repository. Do not treat an untested source commit as a playable Unity build.
 
-The controller is an initial playable physics foundation, not a validated motorsport simulation. No Monoposto code, assets or proprietary files are used.
+## Scope and legal note
+
+This is an original implementation using Unity physics and original procedural placeholder geometry. It does not contain Monoposto source code, assets or proprietary files, and is not affiliated with Monoposto, Formula One or the FIA.
