@@ -1,13 +1,10 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>
-/// Optional pointer bridge for on-screen mobile buttons.
-/// Add to a UI button and set Input Kind in the Inspector.
-/// </summary>
+/// <summary>Pointer bridge for throttle, brake and one-tap gear buttons.</summary>
 public sealed class MobileDriveButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
 {
-    public enum InputKind { Throttle, Brake, SteerLeft, SteerRight }
+    public enum InputKind { Throttle, Brake, SteerLeft, SteerRight, ShiftUp, ShiftDown }
 
     [SerializeField] private FormulaCarController car;
     [SerializeField] private InputKind inputKind;
@@ -26,6 +23,8 @@ public sealed class MobileDriveButton : MonoBehaviour, IPointerDownHandler, IPoi
             case InputKind.Brake: car.SetBrake(value); break;
             case InputKind.SteerLeft: car.SetSteering(pressed ? -1f : 0f); break;
             case InputKind.SteerRight: car.SetSteering(pressed ? 1f : 0f); break;
+            case InputKind.ShiftUp: if (pressed) car.ShiftUp(); break;
+            case InputKind.ShiftDown: if (pressed) car.ShiftDown(); break;
         }
     }
 }
