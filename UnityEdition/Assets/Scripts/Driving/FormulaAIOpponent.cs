@@ -29,6 +29,7 @@ public sealed class FormulaAIOpponent : MonoBehaviour
     private float preferredPassingSide;
     private float smoothedThrottle;
     private float smoothedBrake;
+    private readonly Collider[] overlapBuffer = new Collider[24];
 
     public void Configure(FormulaCarController controller, Vector3[] racingLine, int startIndex)
     {
@@ -97,13 +98,15 @@ public sealed class FormulaAIOpponent : MonoBehaviour
 
     private Vector3 CalculatePassingOffset(Vector3 pathDirection)
     {
-        Collider[] nearby = Physics.OverlapSphere(transform.position + transform.forward * 4f, detectionRadius);
+        int nearbyCount = Physics.OverlapSphereNonAlloc(
+            transform.position + transform.forward * 4f, detectionRadius, overlapBuffer);
         float chosenSide = 0f;
         float closestAhead = float.MaxValue;
         Vector3 origin = transform.position;
 
-        foreach (Collider candidate in nearby)
+        for (int i = 0; i < nearbyCount; i++)
         {
+            Collider candidate = overlapBuffer[i];
             if (candidate == null || candidate.transform.root == transform.root) continue;
             FormulaCarController other = candidate.GetComponentInParent<FormulaCarController>();
             if (other == null) continue;
