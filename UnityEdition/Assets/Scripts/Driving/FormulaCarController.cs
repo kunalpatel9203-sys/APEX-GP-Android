@@ -56,6 +56,12 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float tyreWearRate = 0.000012f;
     [SerializeField, Range(0f, 1f)] private float tyreCoolingRate = 0.025f;
     [SerializeField, Range(20f, 130f)] private float idealTyreTemperature = 88f;
+    [SerializeField, Range(5f, 45f)] private float tyreTemperatureWindow = 24f;
+    [SerializeField, Min(100f)] private float referenceWheelLoad = 1900f;
+    [SerializeField, Range(0f, 0.5f)] private float tyreLoadSensitivity = 0.12f;
+    [SerializeField, Min(0f)] private float slipHeatingRate = 10f;
+    [SerializeField, Min(0f)] private float brakeHeatingRate = 0.0008f;
+    [SerializeField, Range(0f, 100f)] private float ambientTyreTemperature = 25f;
 
     private Rigidbody body;
     private WheelCollider[] wheels;
@@ -249,13 +255,26 @@ public sealed class FormulaCarController : MonoBehaviour
             float loadFactor = 1f;
             if (wheel.GetGroundHit(out WheelHit hit))
             {
-                float slipEnergy = Mathf.Abs(hit.forwardSlip) + Mathf.Abs(hit.sidewaysSlip);
+                float longitudinalSlip = Mathf.Abs(hit.forwardSlip);
+                float lateralSlip = Mathf.Abs(hit.sidewaysSlip);
+                float slipEnergy = longitudinalSlip + lateralSlip;
                 tyreWear[i] = Mathf.Clamp01(tyreWear[i] + slipEnergy * tyreWearRate * dt * 60f);
-                tyreTemperature[i] += slipEnergy * 8f * dt;
+
+                // Slip and braking warm the carcass; cooling moves it toward ambient.
+                float brakeHeat = wheel.brakeTorque * brakeHeatingRate;
+                tyreTemperature[i] += (slipEnergy * slipHeatingRate + brakeHeat) * dt;
+
+                // Tyres become less efficient as vertical load rises, approximating
+                // the load-sensitivity seen in real racing tyres.
+                float normalizedLoad = Mathf.Max(0.15f, hit.force / Mathf.Max(100f, referenceWheelLoad));
+                loadFactor = 1f / (1f + tyreLoadSensitivity * Mathf.Max(0f, normalizedLoad - 1f));
             }
-            tyreTemperature[i] = Mathf.MoveTowards(tyreTemperature[i], 70f, tyreCoolingRate * dt * 60f);
+
+            tyreTemperature[i] = Mathf.MoveTowards(
+                tyreTemperature[i], ambientTyreTemperature, tyreCoolingRate * dt * 60f);
+
             float tempDelta = Mathf.Abs(tyreTemperature[i] - idealTyreTemperature);
-            float temperatureGrip = Mathf.Lerp(0.78f, 1f, 1f - Mathf.Clamp01(tempDelta / 65f));
+            float temperatureGrip = 1f - 0.22f * Mathf.Clamp01(tempDelta / Mathf.Max(1f, tyreTemperatureWindow));
             float wearGrip = 1f - tyreWear[i] * 0.28f;
             float grip = baseTyreGrip * temperatureGrip * wearGrip * loadFactor;
 
