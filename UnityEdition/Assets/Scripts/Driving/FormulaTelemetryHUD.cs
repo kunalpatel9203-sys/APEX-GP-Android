@@ -35,8 +35,9 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         string rpm = Mathf.RoundToInt(car.EngineRpm).ToString("N0") + " rpm";
         string tyre = "TYRE " + Mathf.RoundToInt(car.AverageTyreTemperature) + "°C | "
             + Mathf.RoundToInt(car.AverageTyreWear * 100f) + "% wear";
+        string damage = "DAMAGE " + Mathf.RoundToInt(car.DamagePercent) + "%";
         if (speedText != null) speedText.text = gearText == null && rpmText == null && tyreText == null
-            ? speed + "     " + gear + "     " + rpm + "     " + tyre : speed;
+            ? speed + "     " + gear + "     " + rpm + "     " + tyre + "     " + damage : speed;
         if (gearText != null) gearText.text = gear;
         if (rpmText != null) rpmText.text = rpm;
         if (tyreText != null) tyreText.text = tyre;
