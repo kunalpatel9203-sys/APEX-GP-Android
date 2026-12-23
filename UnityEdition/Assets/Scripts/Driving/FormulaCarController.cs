@@ -241,16 +241,12 @@ public sealed class FormulaCarController : MonoBehaviour
         float shiftCut = shiftTimer > 0f ? 0.25f : 1f;
         float driveTorque = throttleInput * peakMotorTorque * torqueCurve * Mathf.Abs(ratio) * finalDrive * shiftCut * engineHealth;
 
-        float rearSlip = (GetAbsSlip(rearLeft) + GetAbsSlip(rearRight)) * 0.5f;
-        float tc = Mathf.Clamp01((rearSlip - 0.12f) / Mathf.Max(0.05f, engineCutAtSlip));
-        driveTorque *= Mathf.Lerp(1f, 1f - tractionControl, tc);
-
         float frontTorque = driveTorque * (1f - driveToRear) * 0.5f;
         float rearTorque = driveTorque * driveToRear * 0.5f;
-        frontLeft.motorTorque = frontTorque;
-        frontRight.motorTorque = frontTorque;
-        rearLeft.motorTorque = rearTorque;
-        rearRight.motorTorque = rearTorque;
+        frontLeft.motorTorque = ApplyTractionControl(frontLeft, frontTorque);
+        frontRight.motorTorque = ApplyTractionControl(frontRight, frontTorque);
+        rearLeft.motorTorque = ApplyTractionControl(rearLeft, rearTorque);
+        rearRight.motorTorque = ApplyTractionControl(rearRight, rearTorque);
 
         float totalBrake = brakeInput * maxBrakeTorque;
         ApplyWheelBrake(frontLeft, totalBrake * dynamicBrakeBias * 0.5f, absStrength);
@@ -264,6 +260,18 @@ public sealed class FormulaCarController : MonoBehaviour
             rearLeft.brakeTorque += engineBrake * 0.5f;
             rearRight.brakeTorque += engineBrake * 0.5f;
         }
+    }
+
+    private float ApplyTractionControl(WheelCollider wheel, float requestedTorque)
+    {
+        if (tractionControl <= 0f || requestedTorque <= 0f) return requestedTorque;
+        float drivenSlip = 0f;
+        if (wheel.GetGroundHit(out WheelHit hit))
+            drivenSlip = Mathf.Abs(hit.forwardSlip);
+
+        float slipAmount = Mathf.Clamp01((drivenSlip - 0.12f) / Mathf.Max(0.05f, engineCutAtSlip));
+        float torqueScale = Mathf.Lerp(1f, 1f - tractionControl, slipAmount);
+        return requestedTorque * torqueScale;
     }
 
     private static void ApplyWheelBrake(WheelCollider wheel, float requested, float abs)
