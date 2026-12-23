@@ -71,6 +71,14 @@ public sealed class FormulaCarController : MonoBehaviour
     private float engineRpm = 4500f;
     private float shiftTimer;
     private bool visualsBound;
+    private float engineHealth = 1f;
+    private float aeroHealth = 1f;
+    private float steeringDamage;
+    private float damageRecoveryTimer;
+
+    public float EngineHealthPercent => engineHealth * 100f;
+    public float AeroHealthPercent => aeroHealth * 100f;
+    public float DamagePercent => (1f - Mathf.Min(engineHealth, aeroHealth)) * 100f;
 
     public float SpeedKph => body == null ? 0f : body.velocity.magnitude * 3.6f;
     public int CurrentGear => currentGear;
@@ -125,6 +133,7 @@ public sealed class FormulaCarController : MonoBehaviour
         if (!WheelsReady()) return;
         float dt = Time.fixedDeltaTime;
         shiftTimer = Mathf.Max(0f, shiftTimer - dt);
+        damageRecoveryTimer = Mathf.Max(0f, damageRecoveryTimer - dt);
         UpdateEngineAndGearbox(dt);
         UpdateSteering(dt);
         UpdateTyres(dt);
@@ -165,7 +174,7 @@ public sealed class FormulaCarController : MonoBehaviour
         float speed01 = Mathf.Clamp01(SpeedKph / 300f);
         float steerAngle = Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, speed01);
         filteredSteer = Mathf.MoveTowards(filteredSteer, steerInput, steeringResponse * dt);
-        float angle = filteredSteer * steerAngle;
+        float angle = filteredSteer * steerAngle * (1f - steeringDamage * 0.45f);
         // Ackermann approximation: inner wheel turns slightly more than outer.
         float wheelbase = 3.6f;
         float track = 1.6f;
@@ -182,7 +191,7 @@ public sealed class FormulaCarController : MonoBehaviour
         float rpm01 = Mathf.Clamp01(engineRpm / engineRedlineRpm);
         float torqueCurve = Mathf.Lerp(0.72f, 1f, Mathf.Sin(rpm01 * Mathf.PI * 0.82f));
         float shiftCut = shiftTimer > 0f ? 0.25f : 1f;
-        float driveTorque = throttleInput * peakMotorTorque * torqueCurve * Mathf.Abs(ratio) * finalDrive * shiftCut;
+        float driveTorque = throttleInput * peakMotorTorque * torqueCurve * Mathf.Abs(ratio) * finalDrive * shiftCut * engineHealth;
 
         float rearSlip = (GetAbsSlip(rearLeft) + GetAbsSlip(rearRight)) * 0.5f;
         float tc = Mathf.Clamp01((rearSlip - 0.12f) / Mathf.Max(0.05f, engineCutAtSlip));
@@ -221,7 +230,7 @@ public sealed class FormulaCarController : MonoBehaviour
     {
         Vector3 velocity = body.velocity;
         float speedSquared = velocity.sqrMagnitude;
-        body.AddForce(-transform.up * downforceCoefficient * speedSquared, ForceMode.Force);
+        body.AddForce(-transform.up * downforceCoefficient * speedSquared * aeroHealth, ForceMode.Force);
         if (speedSquared > 0.1f)
             body.AddForce(-velocity.normalized * aerodynamicDrag * speedSquared, ForceMode.Force);
 
@@ -303,6 +312,43 @@ public sealed class FormulaCarController : MonoBehaviour
         if (visual == null) return;
         collider.GetWorldPose(out Vector3 position, out Quaternion rotation);
         visual.SetPositionAndRotation(position, rotation);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        float impactSpeed = collision.relativeVelocity.magnitude;
+        if (impactSpeed < 5.5f || damageRecoveryTimer > 0f) return;
+
+        float severity = Mathf.Clamp01((impactSpeed - 5.5f) / 22f);
+        float damage = severity * 0.24f;
+        Vector3 localImpact = transform.InverseTransformDirection(-collision.relativeVelocity.normalized);
+
+        // Nose impacts damage aero; rear impacts affect the power unit;
+        // side impacts introduce steering pull. Damage remains for the session.
+        if (localImpact.z > 0.35f)
+            aeroHealth = Mathf.Clamp01(aeroHealth - damage * 1.25f);
+        else if (localImpact.z < -0.35f)
+            engineHealth = Mathf.Clamp01(engineHealth - damage);
+        else
+            steeringDamage = Mathf.Clamp01(steeringDamage + damage * 0.8f);
+
+        if (collision.impulse.magnitude > body.mass * 5f)
+            aeroHealth = Mathf.Clamp01(aeroHealth - damage * 0.25f);
+
+        damageRecoveryTimer = 0.35f;
+    }
+
+    public void RepairForNewSession()
+    {
+        engineHealth = 1f;
+        aeroHealth = 1f;
+        steeringDamage = 0f;
+        damageRecoveryTimer = 0f;
+        for (int i = 0; i < tyreWear.Length; i++)
+        {
+            tyreWear[i] = 0f;
+            tyreTemperature[i] = 70f;
+        }
     }
 
     private void OnDisable()
