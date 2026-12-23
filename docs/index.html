@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>APEX GP — Browser Racing</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080d16;color:#f5f7fb;font-family:system-ui,Arial;overflow:hidden}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#101a2a;border-bottom:1px solid #26364c}
+.logo{font-weight:900;letter-spacing:2px}.logo span{color:#ff304b}.stats{display:flex;gap:12px;font-size:12px;color:#c5d0df}
+main{height:calc(100dvh - 58px);display:flex;flex-direction:column}.hud{display:flex;justify-content:space-around;padding:9px 5px;background:#0c1422;font-weight:700;font-size:13px}.hud b{color:#ff465b;font-size:18px}
+#game{width:100%;flex:1;display:block;background:#17613c;touch-action:none}
+.controls{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 18px;background:#0b1320;gap:12px}
+.group{display:flex;gap:10px}.ctrl{width:64px;height:58px;border:1px solid #42536a;border-radius:15px;background:#1b2a3e;color:white;font-size:23px;font-weight:800;touch-action:none}.pedal{width:76px;font-size:13px}.go{background:#b51f37;border-color:#f35b6d}
+select,button{font:inherit}select{background:#1b2a3e;color:white;border:1px solid #42536a;border-radius:8px;padding:7px;max-width:130px}
+#message{font-size:11px;color:#9eafc4;text-align:center;padding:4px;background:#0b1320}
+</style></head>
+<body>
+<header><div class="logo">APEX <span>GP</span></div><div class="stats"><span id="series">F3 ROOKIE</span><select id="track"><option value="0">Desert GP</option><option value="1">Coastal GP</option><option value="2">Night GP</option></select></div></header>
+<main><div class="hud"><div>POS <b id="pos">1/4</b></div><div>LAP <b id="lap">1/3</b></div><div>SPEED <b id="speed">0</b> km/h</div><div>BEST <b id="best">--</b></div></div>
+<canvas id="game"></canvas><div id="message">Hold GO to accelerate · BRAKE to slow · use ◀ ▶ to steer</div>
+<div class="controls"><div class="group"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="group"><button class="ctrl pedal" id="brake">BRAKE</button><button class="ctrl pedal go" id="go">GO</button></div></div></main>
+<script>
+(()=>{
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');let W,H,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const tracks=[{name:'Desert',bg:'#b78b55',road:'#45484d'},{name:'Coastal',bg:'#1c7b79',road:'#45484d'},{name:'Night',bg:'#20283b',road:'#343943'}];
+let track=0,angle=0,speed=0,steer=0,gas=false,braking=false,lap=1,progress=0,elapsed=0,best=0,finished=false,career=0;
+let rivals=[{a:1.2,s:.34,c:'#2e82ed'},{a:2.9,s:.31,c:'#f4d33f'},{a:4.8,s:.29,c:'#eeeeee'}];
+const $=id=>document.getElementById(id);
+function bind(id,fn){let e=$(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);fn(true)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.addEventListener(t,()=>fn(false)))}
+bind('left',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('go',v=>gas=v);bind('brake',v=>braking=v);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')braking=true});
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))gas=false;if(['ArrowDown','s'].includes(e.key))braking=false});
+$('track').onchange=e=>{track=+e.target.value;reset()};
+function reset(){angle=0;speed=0;progress=0;lap=1;elapsed=0;finished=false;rivals.forEach((r,i)=>r.a=[1.2,2.9,4.8][i]);$('message').textContent='Race restarted — go get the win!';}
+function car(x,y,a,color,scale=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);ctx.fillStyle='#111';ctx.fillRect(-13,-9,26,18);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-8,-7);ctx.lineTo(10,-6);ctx.lineTo(16,0);ctx.lineTo(10,6);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.fillStyle='#b9e8f5';ctx.fillRect(-3,-5,7,10);ctx.fillStyle='#ddd';ctx.fillRect(11,-10,5,20);ctx.fillRect(-15,-10,4,20);ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle=tracks[track].bg;ctx.fillRect(0,0,W,H);let cx=W/2,cy=H*.49,rx=Math.min(W*.38,190),ry=Math.min(H*.34,145);
+ctx.fillStyle='#32804b';ctx.beginPath();ctx.ellipse(cx,cy,rx+42,ry+42,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=tracks[track].road;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#eee';ctx.lineWidth=3;ctx.setLineDash([18,14]);ctx.beginPath();ctx.ellipse(cx,cy,rx-22,ry-22,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=track===1?'#1d8792':track===2?'#20283b':'#c5a06d';ctx.beginPath();ctx.ellipse(cx,cy,rx-47,ry-47,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#fff';ctx.fillRect(cx+rx-3,cy-8,6,16);
+rivals.forEach(r=>{let x=cx+Math.cos(r.a)*(rx-4),y=cy+Math.sin(r.a)*(ry-4);car(x,y,r.a+Math.PI/2,r.c,.82)});
+let px=cx+Math.cos(angle)*(rx-5),py=cy+Math.sin(angle)*(ry-5);car(px,py,angle+Math.PI/2,'#ed263f',1);
+ctx.fillStyle='rgba(5,12,22,.8)';ctx.fillRect(12,12,Math.min(220,W-24),42);ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.fillText('APEX GP  •  '+tracks[track].name.toUpperCase(),22,38);
+}
+let last=performance.now();function frame(now){let dt=Math.min((now-last)/1000,.04);last=now;if(!finished){elapsed+=dt;let accel=gas?92: -24;speed=Math.max(0,Math.min(290,speed+accel*dt-(braking?180*dt:0)));angle+=(steer*speed/290)*dt*1.35;progress+=speed/290*dt*.18;rivals.forEach(r=>r.a+=r.s*dt*(.7+speed/500));if(progress>=1){progress=0;lap++;if(lap>3){finished=true;lap=3;let place=1+rivals.filter(r=>r.a%(Math.PI*2)<angle%(Math.PI*2)).length; if(place===1){career++;$('series').textContent=career>=2?'F2 ROOKIE':'F3 ROOKIE';}$('message').textContent='FINISH! Career wins: '+career+'. Press GO after restart to race again.';}}}
+$('speed').textContent=Math.round(speed);$('lap').textContent=lap+'/3';$('pos').textContent='1/'+(rivals.length+1);if(best===0&&elapsed>0&&lap>1){best=elapsed;$('best').textContent=best.toFixed(1)+'s'}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+})();
+</script></body></html>
