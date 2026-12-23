@@ -8,7 +8,7 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
   - Four-wheel `WheelCollider` drivetrain with adjustable front/rear torque split.
   - Speed-sensitive progressive steering with a simple Ackermann angle approximation, adjustable steering response and separate front/rear lateral-grip balance for understeer/oversteer tuning.
   - Automatic gearbox, RPM estimate, shift cut and engine braking.
-  - Brake balance with deceleration-based front load transfer, slip-triggered ABS and per-driven-wheel traction control.
+  - Brake balance with deceleration-based front load transfer, slip-triggered ABS and per-driven-wheel traction control; dynamic bias preserves the configured base setting.
   - Chassis pitch/roll/yaw damping and independently tunable front/rear anti-roll stiffness for balance adjustment.
   - Live telemetry for dynamic front brake bias and longitudinal deceleration.
   - Downforce, aerodynamic drag, lateral stability and anti-roll force.
@@ -50,7 +50,7 @@ This is an original implementation using Unity physics and original procedural p
 New integration scripts:
 - `Assets/Scripts/Driving/APEXDrivingSceneBootstrap.cs` — add this to an empty GameObject in a blank 3D scene. It creates a simple oval asphalt test track with a collider, player formula car, WheelColliders, chase camera, EventSystem, touch steering/throttle/brake/gear controls and telemetry HUD.
 - `Assets/Scripts/Driving/FormulaChaseCamera.cs` — smoothed third-person chase camera.
-- `Assets/Scripts/Driving/FormulaAIOpponent.cs` — waypoint-following opponent with corner-speed preview, smoothed throttle/brake inputs, non-allocating nearby-car detection and passing-line selection. The sandbox spawns four AI cars.
+- `Assets/Scripts/Driving/FormulaAIOpponent.cs` — waypoint-following opponent with speed-adaptive racing-line preview, corner-speed preview, smoothed throttle/brake inputs, non-allocating nearby-car detection and passing-line selection. The sandbox spawns four AI cars.
 - `Assets/Scripts/Driving/FormulaRaceProgress.cs` — start/finish plane crossing, lap count and lap timing for player and AI.
 - Collision impacts reduce engine, aerodynamic or steering performance; the HUD reports damage percentage.
 
