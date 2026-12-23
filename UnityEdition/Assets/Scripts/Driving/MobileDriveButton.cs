@@ -9,6 +9,12 @@ public sealed class MobileDriveButton : MonoBehaviour, IPointerDownHandler, IPoi
     [SerializeField] private FormulaCarController car;
     [SerializeField] private InputKind inputKind;
 
+    public void Configure(FormulaCarController controller, InputKind kind)
+    {
+        car = controller;
+        inputKind = kind;
+    }
+
     public void OnPointerDown(PointerEventData eventData) => Apply(true);
     public void OnPointerUp(PointerEventData eventData) => Apply(false);
     public void OnPointerExit(PointerEventData eventData) => Apply(false);
