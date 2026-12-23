@@ -1,11 +1,13 @@
 using UnityEngine;
 
 /// <summary>
-/// First APEX GP Unity driving prototype.
-/// Requires four WheelCollider references and matching wheel visual transforms.
-/// Tune values per car; this is a starting point, not a finished simulator.
+/// APEX GP formula-car driving core. Uses WheelColliders, slip-aware assists,
+/// a simple automatic gearbox, tyre wear/temperature and aerodynamic load.
+/// This is a tuning prototype: validate and tune it in the Unity physics scene.
+/// Vehicle forward is local +Z.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
+[DisallowMultipleComponent]
 public sealed class FormulaCarController : MonoBehaviour
 {
     [Header("Wheel colliders")]
@@ -20,68 +22,97 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField] private Transform rearLeftVisual;
     [SerializeField] private Transform rearRightVisual;
 
-    [Header("Driving")]
-    [SerializeField, Min(0f)] private float maxMotorTorque = 900f;
-    [SerializeField, Min(0f)] private float maxBrakeTorque = 2600f;
-    [SerializeField, Range(10f, 40f)] private float maxSteerAngle = 24f;
-    [SerializeField, Min(0f)] private float highSpeedSteerReduction = 0.55f;
-    [SerializeField, Min(0f)] private float downforce = 28f;
-    [SerializeField, Min(0f)] private float lateralGripAssist = 3.5f;
-    [SerializeField, Min(0f)] private float antiRollForce = 6500f;
-
-    [Header("Balance")]
-    [SerializeField, Range(0f, 1f)] private float brakeBalanceFront = 0.58f;
+    [Header("Power unit")]
+    [SerializeField, Min(100f)] private float peakMotorTorque = 1150f;
+    [SerializeField, Min(1000f)] private float engineRedlineRpm = 15000f;
+    [SerializeField, Min(500f)] private float engineIdleRpm = 4500f;
+    [SerializeField, Min(0f)] private float finalDrive = 3.8f;
+    [SerializeField] private float[] gearRatios = { 3.1f, 2.35f, 1.88f, 1.56f, 1.34f, 1.18f, 1.05f, 0.94f };
     [SerializeField, Range(0f, 1f)] private float driveToRear = 1f;
+    [SerializeField, Min(0f)] private float engineBraking = 180f;
+    [SerializeField] private bool automaticGearbox = true;
+
+    [Header("Steering and chassis")]
+    [SerializeField, Range(5f, 35f)] private float lowSpeedSteerAngle = 25f;
+    [SerializeField, Range(2f, 25f)] private float highSpeedSteerAngle = 7.5f;
+    [SerializeField, Min(0f)] private float steeringResponse = 8f;
+    [SerializeField, Min(0f)] private float antiRollForce = 7200f;
+    [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.38f, 0.08f);
+
+    [Header("Brakes and assists")]
+    [SerializeField, Min(0f)] private float maxBrakeTorque = 3600f;
+    [SerializeField, Range(0f, 1f)] private float brakeBalanceFront = 0.57f;
+    [SerializeField, Range(0f, 1f)] private float tractionControl = 0.35f;
+    [SerializeField, Range(0f, 1f)] private float absStrength = 0.55f;
+    [SerializeField, Min(0f)] private float engineCutAtSlip = 0.42f;
+
+    [Header("Aerodynamics")]
+    [SerializeField, Min(0f)] private float downforceCoefficient = 2.4f;
+    [SerializeField, Min(0f)] private float aerodynamicDrag = 0.42f;
+    [SerializeField, Min(0f)] private float lateralStability = 0.12f;
+
+    [Header("Tyres")]
+    [SerializeField, Range(0.5f, 2f)] private float baseTyreGrip = 1.15f;
+    [SerializeField, Range(0f, 1f)] private float tyreWearRate = 0.000012f;
+    [SerializeField, Range(0f, 1f)] private float tyreCoolingRate = 0.025f;
+    [SerializeField, Range(20f, 130f)] private float idealTyreTemperature = 88f;
 
     private Rigidbody body;
+    private WheelCollider[] wheels;
+    private WheelFrictionCurve[] baseForwardFriction;
+    private WheelFrictionCurve[] baseSidewaysFriction;
+    private float[] tyreWear = { 0f, 0f, 0f, 0f };
+    private float[] tyreTemperature = { 70f, 70f, 70f, 70f };
     private float throttleInput;
     private float brakeInput;
     private float steerInput;
+    private float filteredSteer;
+    private int currentGear = 1;
+    private float engineRpm = 4500f;
+    private float shiftTimer;
 
     public float SpeedKph => body == null ? 0f : body.velocity.magnitude * 3.6f;
+    public int CurrentGear => currentGear;
+    public float EngineRpm => engineRpm;
+    public float AverageTyreWear => (tyreWear[0] + tyreWear[1] + tyreWear[2] + tyreWear[3]) * 0.25f;
+    public float AverageTyreTemperature => (tyreTemperature[0] + tyreTemperature[1] + tyreTemperature[2] + tyreTemperature[3]) * 0.25f;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
         body.mass = Mathf.Max(body.mass, 780f);
-        body.centerOfMass = new Vector3(0f, -0.32f, 0.05f);
+        body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
+        wheels = new[] { frontLeft, frontRight, rearLeft, rearRight };
+        baseForwardFriction = new WheelFrictionCurve[4];
+        baseSidewaysFriction = new WheelFrictionCurve[4];
+        for (int i = 0; i < wheels.Length; i++)
+        {
+            if (wheels[i] == null) continue;
+            baseForwardFriction[i] = wheels[i].forwardFriction;
+            baseSidewaysFriction[i] = wheels[i].sidewaysFriction;
+        }
     }
 
-    /// <summary>Connect mobile UI buttons/joystick to these three methods.</summary>
+    // Connect mobile UI controls or a steering wheel to these methods.
     public void SetThrottle(float value) => throttleInput = Mathf.Clamp01(value);
     public void SetBrake(float value) => brakeInput = Mathf.Clamp01(value);
     public void SetSteering(float value) => steerInput = Mathf.Clamp(value, -1f, 1f);
+    public void ShiftUp() => ChangeGear(Mathf.Min(CurrentGear + 1, GearCount));
+    public void ShiftDown() => ChangeGear(Mathf.Max(CurrentGear - 1, 1));
+
+    private int GearCount => gearRatios == null ? 0 : gearRatios.Length;
 
     private void FixedUpdate()
     {
         if (!WheelsReady()) return;
-
-        float speedFactor = Mathf.Clamp01(body.velocity.magnitude / 65f);
-        float steeringLimit = maxSteerAngle * (1f - highSpeedSteerReduction * speedFactor);
-        float steering = steerInput * steeringLimit;
-        frontLeft.steerAngle = steering;
-        frontRight.steerAngle = steering;
-
-        float torque = throttleInput * maxMotorTorque;
-        rearLeft.motorTorque = torque * driveToRear;
-        rearRight.motorTorque = torque * driveToRear;
-        frontLeft.motorTorque = torque * (1f - driveToRear);
-        frontRight.motorTorque = torque * (1f - driveToRear);
-
-        float totalBrake = brakeInput * maxBrakeTorque;
-        frontLeft.brakeTorque = totalBrake * brakeBalanceFront;
-        frontRight.brakeTorque = totalBrake * brakeBalanceFront;
-        rearLeft.brakeTorque = totalBrake * (1f - brakeBalanceFront);
-        rearRight.brakeTorque = totalBrake * (1f - brakeBalanceFront);
-
-        body.AddForce(-transform.up * downforce * body.velocity.sqrMagnitude, ForceMode.Force);
-
-        // Mild low-speed lateral damping helps the first prototype remain controllable.
-        Vector3 localVelocity = transform.InverseTransformDirection(body.velocity);
-        Vector3 gripForce = -transform.right * localVelocity.x * lateralGripAssist * body.mass;
-        body.AddForce(gripForce, ForceMode.Force);
-
+        float dt = Time.fixedDeltaTime;
+        shiftTimer = Mathf.Max(0f, shiftTimer - dt);
+        UpdateEngineAndGearbox(dt);
+        UpdateSteering(dt);
+        UpdateTyres(dt);
+        ApplyDriveAndBrakes();
+        ApplyAerodynamics();
         ApplyAntiRoll(frontLeft, frontRight);
         ApplyAntiRoll(rearLeft, rearRight);
         UpdateWheel(frontLeft, frontLeftVisual);
@@ -90,8 +121,131 @@ public sealed class FormulaCarController : MonoBehaviour
         UpdateWheel(rearRight, rearRightVisual);
     }
 
-    private bool WheelsReady() =>
-        frontLeft != null && frontRight != null && rearLeft != null && rearRight != null;
+    private void UpdateEngineAndGearbox(float dt)
+    {
+        float wheelRpm = Mathf.Abs(rearLeft.rpm + rearRight.rpm) * 0.5f;
+        float ratio = GearCount > 0 ? gearRatios[Mathf.Clamp(currentGear - 1, 0, GearCount - 1)] : 1f;
+        float coupledRpm = wheelRpm * Mathf.Abs(ratio) * finalDrive;
+        engineRpm = Mathf.Clamp(Mathf.Max(engineIdleRpm, coupledRpm), engineIdleRpm, engineRedlineRpm);
+        if (!automaticGearbox || shiftTimer > 0f || GearCount == 0) return;
+
+        if (engineRpm > engineRedlineRpm * 0.94f && currentGear < GearCount)
+            ChangeGear(currentGear + 1);
+        else if (engineRpm < engineRedlineRpm * 0.42f && currentGear > 1 && throttleInput < 0.92f)
+            ChangeGear(currentGear - 1);
+    }
+
+    private void ChangeGear(int gear)
+    {
+        if (GearCount == 0) return;
+        currentGear = Mathf.Clamp(gear, 1, GearCount);
+        shiftTimer = 0.22f;
+    }
+
+    private void UpdateSteering(float dt)
+    {
+        float speed01 = Mathf.Clamp01(SpeedKph / 300f);
+        float steerAngle = Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, speed01);
+        filteredSteer = Mathf.MoveTowards(filteredSteer, steerInput, steeringResponse * dt);
+        float angle = filteredSteer * steerAngle;
+        // Ackermann approximation: inner wheel turns slightly more than outer.
+        float wheelbase = 3.6f;
+        float track = 1.6f;
+        float turnRadius = Mathf.Abs(angle) < 0.1f ? 100000f : wheelbase / Mathf.Tan(Mathf.Abs(angle) * Mathf.Deg2Rad);
+        float inner = Mathf.Atan(wheelbase / Mathf.Max(0.1f, turnRadius - track * 0.5f)) * Mathf.Rad2Deg;
+        float outer = Mathf.Atan(wheelbase / (turnRadius + track * 0.5f)) * Mathf.Rad2Deg;
+        if (angle >= 0f) { frontLeft.steerAngle = outer; frontRight.steerAngle = inner; }
+        else { frontLeft.steerAngle = -inner; frontRight.steerAngle = -outer; }
+    }
+
+    private void ApplyDriveAndBrakes()
+    {
+        float ratio = GearCount > 0 ? gearRatios[Mathf.Clamp(currentGear - 1, 0, GearCount - 1)] : 1f;
+        float rpm01 = Mathf.Clamp01(engineRpm / engineRedlineRpm);
+        float torqueCurve = Mathf.Lerp(0.72f, 1f, Mathf.Sin(rpm01 * Mathf.PI * 0.82f));
+        float shiftCut = shiftTimer > 0f ? 0.25f : 1f;
+        float driveTorque = throttleInput * peakMotorTorque * torqueCurve * Mathf.Abs(ratio) * finalDrive * shiftCut;
+
+        float rearSlip = (GetAbsSlip(rearLeft) + GetAbsSlip(rearRight)) * 0.5f;
+        float tc = Mathf.Clamp01((rearSlip - 0.12f) / Mathf.Max(0.05f, engineCutAtSlip));
+        driveTorque *= Mathf.Lerp(1f, 1f - tractionControl, tc);
+
+        float frontTorque = driveTorque * (1f - driveToRear) * 0.5f;
+        float rearTorque = driveTorque * driveToRear * 0.5f;
+        frontLeft.motorTorque = frontTorque;
+        frontRight.motorTorque = frontTorque;
+        rearLeft.motorTorque = rearTorque;
+        rearRight.motorTorque = rearTorque;
+
+        float totalBrake = brakeInput * maxBrakeTorque;
+        ApplyWheelBrake(frontLeft, totalBrake * brakeBalanceFront, absStrength);
+        ApplyWheelBrake(frontRight, totalBrake * brakeBalanceFront, absStrength);
+        ApplyWheelBrake(rearLeft, totalBrake * (1f - brakeBalanceFront), absStrength);
+        ApplyWheelBrake(rearRight, totalBrake * (1f - brakeBalanceFront), absStrength);
+
+        float engineBrake = throttleInput < 0.02f ? engineBraking * Mathf.Clamp01(SpeedKph / 80f) : 0f;
+        if (engineBrake > 0f)
+        {
+            rearLeft.brakeTorque += engineBrake * 0.5f;
+            rearRight.brakeTorque += engineBrake * 0.5f;
+        }
+    }
+
+    private static void ApplyWheelBrake(WheelCollider wheel, float requested, float abs)
+    {
+        float slip = 0f;
+        if (wheel.GetGroundHit(out WheelHit hit)) slip = Mathf.Abs(hit.forwardSlip);
+        float lockup = Mathf.Clamp01((slip - 0.28f) / 0.55f);
+        wheel.brakeTorque = requested * (1f - lockup * abs);
+    }
+
+    private void ApplyAerodynamics()
+    {
+        Vector3 velocity = body.velocity;
+        float speedSquared = velocity.sqrMagnitude;
+        body.AddForce(-transform.up * downforceCoefficient * speedSquared, ForceMode.Force);
+        if (speedSquared > 0.1f)
+            body.AddForce(-velocity.normalized * aerodynamicDrag * speedSquared, ForceMode.Force);
+
+        Vector3 local = transform.InverseTransformDirection(velocity);
+        Vector3 lateralForce = -transform.right * local.x * lateralStability * body.mass;
+        body.AddForce(lateralForce, ForceMode.Force);
+    }
+
+    private void UpdateTyres(float dt)
+    {
+        for (int i = 0; i < wheels.Length; i++)
+        {
+            WheelCollider wheel = wheels[i];
+            if (wheel == null) continue;
+            float slip = GetAbsSlip(wheel);
+            float loadFactor = 1f;
+            if (wheel.GetGroundHit(out WheelHit hit))
+            {
+                float slipEnergy = Mathf.Abs(hit.forwardSlip) + Mathf.Abs(hit.sidewaysSlip);
+                tyreWear[i] = Mathf.Clamp01(tyreWear[i] + slipEnergy * tyreWearRate * dt * 60f);
+                tyreTemperature[i] += slipEnergy * 8f * dt;
+            }
+            tyreTemperature[i] = Mathf.MoveTowards(tyreTemperature[i], 70f, tyreCoolingRate * dt * 60f);
+            float tempDelta = Mathf.Abs(tyreTemperature[i] - idealTyreTemperature);
+            float temperatureGrip = Mathf.Lerp(0.78f, 1f, 1f - Mathf.Clamp01(tempDelta / 65f));
+            float wearGrip = 1f - tyreWear[i] * 0.28f;
+            float grip = baseTyreGrip * temperatureGrip * wearGrip * loadFactor;
+
+            WheelFrictionCurve forward = baseForwardFriction[i];
+            WheelFrictionCurve sideways = baseSidewaysFriction[i];
+            forward.stiffness = Mathf.Max(0.1f, baseForwardFriction[i].stiffness * grip);
+            sideways.stiffness = Mathf.Max(0.1f, baseSidewaysFriction[i].stiffness * grip);
+            wheel.forwardFriction = forward;
+            wheel.sidewaysFriction = sideways;
+        }
+    }
+
+    private static float GetAbsSlip(WheelCollider wheel)
+    {
+        if (!wheel.GetGroundHit(out WheelHit hit)) return 0f;
+        return Mathf.Abs(hit.forwardSlip) + Mathf.Abs(hit.sidewaysSlip) * 0.7f;
+    }
 
     private void ApplyAntiRoll(WheelCollider left, WheelCollider right)
     {
@@ -111,6 +265,9 @@ public sealed class FormulaCarController : MonoBehaviour
         return (-local.y - wheel.radius) / Mathf.Max(wheel.suspensionDistance, 0.001f);
     }
 
+    private bool WheelsReady() =>
+        frontLeft != null && frontRight != null && rearLeft != null && rearRight != null;
+
     private static void UpdateWheel(WheelCollider collider, Transform visual)
     {
         if (visual == null) return;
@@ -120,8 +277,9 @@ public sealed class FormulaCarController : MonoBehaviour
 
     private void OnDisable()
     {
-        throttleInput = 0f;
-        brakeInput = 0f;
-        steerInput = 0f;
+        throttleInput = brakeInput = steerInput = filteredSteer = 0f;
+        if (wheels == null) return;
+        foreach (WheelCollider wheel in wheels)
+            if (wheel != null) { wheel.motorTorque = 0f; wheel.brakeTorque = 0f; }
     }
 }
