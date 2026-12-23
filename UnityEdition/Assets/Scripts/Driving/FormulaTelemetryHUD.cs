@@ -38,10 +38,12 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         string tyre = "TYRE " + Mathf.RoundToInt(car.AverageTyreTemperature) + "°C | "
             + Mathf.RoundToInt(car.AverageTyreWear * 100f) + "% wear";
         string damage = "DAMAGE " + Mathf.RoundToInt(car.DamagePercent) + "%";
+        string brake = "BRAKE BIAS " + Mathf.RoundToInt(car.FrontBrakeBiasPercent) + "% F";
+        string decel = "DECEL " + car.LongitudinalDecelerationG.ToString("0.0") + " G";
         string lap = raceProgress == null ? "LAP --/--" : raceProgress.IsFinished
             ? "FINISHED" : raceProgress.RaceStarted ? "LAP " + raceProgress.CurrentLap + "/" + raceProgress.TotalLaps : "WAITING FOR LINE";
         if (speedText != null) speedText.text = gearText == null && rpmText == null && tyreText == null
-            ? speed + "     " + gear + "     " + rpm + "     " + tyre + "     " + damage + "     " + lap : speed;
+            ? speed + "     " + gear + "     " + rpm + "\n" + tyre + "     " + brake + "     " + decel + "\n" + damage + "     " + lap : speed;
         if (gearText != null) gearText.text = gear;
         if (rpmText != null) rpmText.text = rpm;
         if (tyreText != null) tyreText.text = tyre;
