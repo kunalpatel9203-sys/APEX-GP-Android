@@ -67,8 +67,8 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
             uv[i * 2 + 1] = new Vector2(1f, i / (float)count * 12f);
             int next = (i + 1) % count;
             int t = i * 6;
-            triangles[t] = i * 2; triangles[t + 1] = next * 2; triangles[t + 2] = i * 2 + 1;
-            triangles[t + 3] = i * 2 + 1; triangles[t + 4] = next * 2; triangles[t + 5] = next * 2 + 1;
+            triangles[t] = i * 2; triangles[t + 1] = i * 2 + 1; triangles[t + 2] = next * 2;
+            triangles[t + 3] = i * 2 + 1; triangles[t + 4] = next * 2 + 1; triangles[t + 5] = next * 2;
         }
 
         Mesh mesh = new Mesh { name = "APEX_Oval_Asphalt" };
@@ -120,7 +120,7 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
     private FormulaCarController BuildPlayerCar()
     {
         GameObject car = new GameObject("APEX_Player_Formula_Car");
-        car.transform.position = new Vector3(0f, 0.85f, trackRadiusZ);
+        car.transform.position = new Vector3(0f, 0.1f, trackRadiusZ);
         car.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
         Rigidbody body = car.AddComponent<Rigidbody>();
@@ -219,9 +219,7 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
 
         GameObject pad = CreatePanel(canvas.transform, "STEERING_PAD", new Vector2(0.14f, 0.15f),
             new Vector2(0.24f, 0.25f), new Color(0.12f, 0.16f, 0.22f, 0.34f));
-        pad.AddComponent<MobileSteeringPad>().SendMessage("SetCar", car, SendMessageOptions.DontRequireReceiver);
-        MobileSteeringPad steering = pad.GetComponent<MobileSteeringPad>();
-        if (steering == null) steering = pad.AddComponent<MobileSteeringPad>();
+        MobileSteeringPad steering = pad.AddComponent<MobileSteeringPad>();
         steering.Configure(car);
 
         GameObject hud = CreatePanel(canvas.transform, "TELEMETRY_PANEL", new Vector2(0.5f, 0.92f),
