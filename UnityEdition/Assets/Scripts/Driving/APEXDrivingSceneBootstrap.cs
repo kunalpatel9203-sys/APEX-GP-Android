@@ -208,8 +208,11 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
         spring.damper = 5600f;
         spring.targetPosition = 0.5f;
         wheel.suspensionSpring = spring;
-        wheel.mass = 22f;
+        wheel.mass = 14f;
+        wheel.wheelDampingRate = 0.35f;
         wheel.forceAppPointDistance = 0.12f;
+        // More physics substeps help keep the tyre contact stable at racing speed.
+        wheel.ConfigureVehicleSubsteps(5f, 12, 15);
         WheelFrictionCurve forward = wheel.forwardFriction;
         forward.extremumSlip = 0.35f;
         forward.extremumValue = 1.15f;
