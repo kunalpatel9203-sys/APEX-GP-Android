@@ -13,6 +13,7 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
     [SerializeField] private Text gearText;
     [SerializeField] private Text rpmText;
     [SerializeField] private Text tyreText;
+    [SerializeField] private FormulaRaceProgress raceProgress;
     [SerializeField, Min(0.03f)] private float refreshInterval = 0.1f;
 
     private float refreshTimer;
@@ -21,6 +22,7 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
     {
         car = controller;
         speedText = speedReadout;
+        raceProgress = controller != null ? controller.GetComponent<FormulaRaceProgress>() : null;
     }
 
     private void Update()
@@ -36,8 +38,10 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         string tyre = "TYRE " + Mathf.RoundToInt(car.AverageTyreTemperature) + "°C | "
             + Mathf.RoundToInt(car.AverageTyreWear * 100f) + "% wear";
         string damage = "DAMAGE " + Mathf.RoundToInt(car.DamagePercent) + "%";
+        string lap = raceProgress == null ? "LAP --/--" : raceProgress.IsFinished
+            ? "FINISHED" : raceProgress.RaceStarted ? "LAP " + raceProgress.CurrentLap + "/" + raceProgress.TotalLaps : "WAITING FOR LINE";
         if (speedText != null) speedText.text = gearText == null && rpmText == null && tyreText == null
-            ? speed + "     " + gear + "     " + rpm + "     " + tyre + "     " + damage : speed;
+            ? speed + "     " + gear + "     " + rpm + "     " + tyre + "     " + damage + "     " + lap : speed;
         if (gearText != null) gearText.text = gear;
         if (rpmText != null) rpmText.text = rpm;
         if (tyreText != null) tyreText.text = tyre;
