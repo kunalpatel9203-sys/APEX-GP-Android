@@ -38,6 +38,11 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField, Min(0f)] private float steeringResponse = 8f;
     [SerializeField, Min(0f)] private float antiRollForce = 7200f;
     [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.38f, 0.08f);
+    [SerializeField, Min(0f)] private float pitchDamping = 1.8f;
+    [SerializeField, Min(0f)] private float rollDamping = 2.4f;
+    [SerializeField, Min(0f)] private float yawDamping = 0.35f;
+    [SerializeField, Range(0f, 0.12f)] private float brakeLoadTransfer = 0.045f;
+    [SerializeField, Range(0.48f, 0.72f)] private float maximumDynamicFrontBrakeBias = 0.66f;
 
     [Header("Brakes and assists")]
     [SerializeField, Min(0f)] private float maxBrakeTorque = 3600f;
@@ -81,6 +86,12 @@ public sealed class FormulaCarController : MonoBehaviour
     private float aeroHealth = 1f;
     private float steeringDamage;
     private float damageRecoveryTimer;
+    private Vector3 previousVelocity;
+    private float dynamicBrakeBias = 0.57f;
+    private float longitudinalDecelerationG;
+
+    public float FrontBrakeBiasPercent => dynamicBrakeBias * 100f;
+    public float LongitudinalDecelerationG => longitudinalDecelerationG;
 
     public float EngineHealthPercent => engineHealth * 100f;
     public float AeroHealthPercent => aeroHealth * 100f;
@@ -99,6 +110,8 @@ public sealed class FormulaCarController : MonoBehaviour
         body.mass = Mathf.Max(body.mass, 780f);
         body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
+        previousVelocity = body.velocity;
+        dynamicBrakeBias = brakeBalanceFront;
         wheels = new[] { frontLeft, frontRight, rearLeft, rearRight };
         TryBindWheelVisuals();
         baseForwardFriction = new WheelFrictionCurve[4];
@@ -143,9 +156,11 @@ public sealed class FormulaCarController : MonoBehaviour
         damageRecoveryTimer = Mathf.Max(0f, damageRecoveryTimer - dt);
         UpdateEngineAndGearbox(dt);
         UpdateSteering(dt);
+        UpdateLoadTransfer(dt);
         UpdateTyres(dt);
         ApplyDriveAndBrakes();
         ApplyAerodynamics();
+        ApplyChassisDamping();
         ApplyAntiRoll(frontLeft, frontRight);
         ApplyAntiRoll(rearLeft, rearRight);
         TryBindWheelVisuals();
@@ -153,6 +168,20 @@ public sealed class FormulaCarController : MonoBehaviour
         UpdateWheel(frontRight, frontRightVisual);
         UpdateWheel(rearLeft, rearLeftVisual);
         UpdateWheel(rearRight, rearRightVisual);
+    }
+
+    private void UpdateLoadTransfer(float dt)
+    {
+        if (dt <= 0f) return;
+        Vector3 acceleration = (body.velocity - previousVelocity) / dt;
+        previousVelocity = body.velocity;
+        Vector3 localAcceleration = transform.InverseTransformDirection(acceleration);
+
+        // Positive value means the car is slowing down in its forward direction.
+        longitudinalDecelerationG = Mathf.Max(0f, -localAcceleration.z / 9.81f);
+        float transfer = Mathf.Clamp(longitudinalDecelerationG * brakeLoadTransfer, 0f,
+            maximumDynamicFrontBrakeBias - brakeBalanceFront);
+        dynamicBrakeBias = Mathf.Clamp(brakeBalanceFront + transfer, 0.48f, maximumDynamicFrontBrakeBias);
     }
 
     private void UpdateEngineAndGearbox(float dt)
@@ -212,10 +241,10 @@ public sealed class FormulaCarController : MonoBehaviour
         rearRight.motorTorque = rearTorque;
 
         float totalBrake = brakeInput * maxBrakeTorque;
-        ApplyWheelBrake(frontLeft, totalBrake * brakeBalanceFront, absStrength);
-        ApplyWheelBrake(frontRight, totalBrake * brakeBalanceFront, absStrength);
-        ApplyWheelBrake(rearLeft, totalBrake * (1f - brakeBalanceFront), absStrength);
-        ApplyWheelBrake(rearRight, totalBrake * (1f - brakeBalanceFront), absStrength);
+        ApplyWheelBrake(frontLeft, totalBrake * dynamicBrakeBias * 0.5f, absStrength);
+        ApplyWheelBrake(frontRight, totalBrake * dynamicBrakeBias * 0.5f, absStrength);
+        ApplyWheelBrake(rearLeft, totalBrake * (1f - dynamicBrakeBias) * 0.5f, absStrength);
+        ApplyWheelBrake(rearRight, totalBrake * (1f - dynamicBrakeBias) * 0.5f, absStrength);
 
         float engineBrake = throttleInput < 0.02f ? engineBraking * Mathf.Clamp01(SpeedKph / 80f) : 0f;
         if (engineBrake > 0f)
@@ -293,6 +322,16 @@ public sealed class FormulaCarController : MonoBehaviour
         return Mathf.Abs(hit.forwardSlip) + Mathf.Abs(hit.sidewaysSlip) * 0.7f;
     }
 
+    private void ApplyChassisDamping()
+    {
+        Vector3 localAngularVelocity = transform.InverseTransformDirection(body.angularVelocity);
+        Vector3 dampingTorque = new Vector3(
+            -localAngularVelocity.x * pitchDamping,
+            -localAngularVelocity.y * yawDamping,
+            -localAngularVelocity.z * rollDamping);
+        body.AddRelativeTorque(dampingTorque, ForceMode.Acceleration);
+    }
+
     private void ApplyAntiRoll(WheelCollider left, WheelCollider right)
     {
         float leftTravel = SuspensionTravel(left);
@@ -308,7 +347,7 @@ public sealed class FormulaCarController : MonoBehaviour
     {
         if (!wheel.GetGroundHit(out WheelHit hit)) return 1f;
         Vector3 local = wheel.transform.InverseTransformPoint(hit.point);
-        return (-local.y - wheel.radius) / Mathf.Max(wheel.suspensionDistance, 0.001f);
+        return Mathf.Clamp01((-local.y - wheel.radius) / Mathf.Max(wheel.suspensionDistance, 0.001f));
     }
 
     private void TryBindWheelVisuals()
