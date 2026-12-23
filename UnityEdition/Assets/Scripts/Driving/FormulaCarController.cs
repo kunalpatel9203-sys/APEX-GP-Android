@@ -195,7 +195,9 @@ public sealed class FormulaCarController : MonoBehaviour
 
     private void UpdateEngineAndGearbox(float dt)
     {
-        float wheelRpm = Mathf.Abs(rearLeft.rpm + rearRight.rpm) * 0.5f;
+        float frontAxleRpm = (Mathf.Abs(frontLeft.rpm) + Mathf.Abs(frontRight.rpm)) * 0.5f;
+        float rearAxleRpm = (Mathf.Abs(rearLeft.rpm) + Mathf.Abs(rearRight.rpm)) * 0.5f;
+        float wheelRpm = Mathf.Lerp(frontAxleRpm, rearAxleRpm, driveToRear);
         float ratio = GearCount > 0 ? gearRatios[Mathf.Clamp(currentGear - 1, 0, GearCount - 1)] : 1f;
         float coupledRpm = wheelRpm * Mathf.Abs(ratio) * finalDrive;
         engineRpm = Mathf.Clamp(Mathf.Max(engineIdleRpm, coupledRpm), engineIdleRpm, engineRedlineRpm);
