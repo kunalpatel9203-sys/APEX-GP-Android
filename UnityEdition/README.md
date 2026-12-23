@@ -42,3 +42,13 @@ These are source files, not an APK. A Unity Editor/build environment is still re
 ## Scope and legal note
 
 This is an original implementation using Unity physics and original procedural placeholder geometry. It does not contain Monoposto source code, assets or proprietary files, and is not affiliated with Monoposto, Formula One or the FIA.
+
+## Runtime driving sandbox
+
+New integration scripts:
+- `Assets/Scripts/Driving/APEXDrivingSceneBootstrap.cs` — add this to an empty GameObject in a blank 3D scene. It creates a simple oval asphalt test track with a collider, player formula car, WheelColliders, chase camera, EventSystem, touch steering/throttle/brake/gear controls and telemetry HUD.
+- `Assets/Scripts/Driving/FormulaChaseCamera.cs` — smoothed third-person chase camera.
+
+The bootstrap is a first integration sandbox, not a recreation of a real Grand Prix circuit. It generates a simple oval and primitive barriers at runtime. It uses Unity's legacy UI Text and StandaloneInputModule for broad compatibility. For the first test, use the built-in Input Manager/legacy UI input handling. If the project is configured exclusively for the new Input System, enable the old Input Manager as well or replace the EventSystem input module.
+
+To try it in Unity, create a blank 3D scene, add an empty GameObject, attach `APEXDrivingSceneBootstrap`, and press Play. This scene-generation workflow has not yet been compiled or run in Unity; treat it as integration code awaiting editor validation.
