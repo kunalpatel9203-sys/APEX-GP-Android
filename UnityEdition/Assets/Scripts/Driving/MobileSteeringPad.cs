@@ -15,6 +15,8 @@ public sealed class MobileSteeringPad : MonoBehaviour, IPointerDownHandler, IDra
     private RectTransform rectTransform;
     private Canvas parentCanvas;
 
+    public void Configure(FormulaCarController controller) => car = controller;
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
