@@ -101,7 +101,6 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
         line.name = "Start_Finish_Line";
         line.transform.SetParent(root.transform, false);
         line.transform.position = new Vector3(0f, 0.13f, trackRadiusZ);
-        line.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
         line.transform.localScale = new Vector3(0.28f, 0.025f, roadWidth);
         line.GetComponent<Renderer>().sharedMaterial = kerb;
         Destroy(line.GetComponent<Collider>());
