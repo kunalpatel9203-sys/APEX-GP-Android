@@ -185,9 +185,12 @@ public sealed class FormulaCarController : MonoBehaviour
 
         // Positive value means the car is slowing down in its forward direction.
         longitudinalDecelerationG = Mathf.Max(0f, -localAcceleration.z / 9.81f);
+        // Never reduce a user-set base bias when it is already above the
+        // configured dynamic ceiling; the ceiling only limits added transfer.
+        float maximumBias = Mathf.Max(brakeBalanceFront, maximumDynamicFrontBrakeBias);
         float transfer = Mathf.Clamp(longitudinalDecelerationG * brakeLoadTransfer, 0f,
-            maximumDynamicFrontBrakeBias - brakeBalanceFront);
-        dynamicBrakeBias = Mathf.Clamp(brakeBalanceFront + transfer, 0.48f, maximumDynamicFrontBrakeBias);
+            maximumBias - brakeBalanceFront);
+        dynamicBrakeBias = Mathf.Clamp(brakeBalanceFront + transfer, 0.48f, maximumBias);
     }
 
     private void UpdateEngineAndGearbox(float dt)
