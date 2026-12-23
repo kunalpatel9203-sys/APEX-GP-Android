@@ -25,6 +25,13 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         raceProgress = controller != null ? controller.GetComponent<FormulaRaceProgress>() : null;
     }
 
+    private static string FormatLapTime(float seconds)
+    {
+        int minutes = Mathf.FloorToInt(seconds / 60f);
+        float remainder = seconds - minutes * 60f;
+        return minutes.ToString("00") + ":" + remainder.ToString("00.000");
+    }
+
     private void Update()
     {
         if (car == null) return;
@@ -40,10 +47,14 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         string damage = "DAMAGE " + Mathf.RoundToInt(car.DamagePercent) + "%";
         string brake = "BRAKE BIAS " + Mathf.RoundToInt(car.FrontBrakeBiasPercent) + "% F";
         string decel = "DECEL " + car.LongitudinalDecelerationG.ToString("0.0") + " G";
+        string steering = "STEER " + car.SteeringAngleDegrees.ToString("0.0") + "°";
         string lap = raceProgress == null ? "LAP --/--" : raceProgress.IsFinished
             ? "FINISHED" : raceProgress.RaceStarted ? "LAP " + raceProgress.CurrentLap + "/" + raceProgress.TotalLaps : "WAITING FOR LINE";
+        string lapTime = raceProgress == null || !raceProgress.RaceStarted
+            ? "--:--.---" : FormatLapTime(raceProgress.CurrentLapTime);
         if (speedText != null) speedText.text = gearText == null && rpmText == null && tyreText == null
-            ? speed + "     " + gear + "     " + rpm + "\n" + tyre + "     " + brake + "     " + decel + "\n" + damage + "     " + lap : speed;
+            ? speed + "     " + gear + "     " + rpm + "\n" + tyre + "     " + brake + "     " + decel
+                + "\n" + damage + "     " + steering + "\n" + lap + "     " + lapTime : speed;
         if (gearText != null) gearText.text = gear;
         if (rpmText != null) rpmText.text = rpm;
         if (tyreText != null) tyreText.text = tyre;
