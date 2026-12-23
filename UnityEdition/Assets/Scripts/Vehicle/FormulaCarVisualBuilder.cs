@@ -70,10 +70,10 @@ public sealed class FormulaCarVisualBuilder : MonoBehaviour
         Beam(root, "Halo_FrontLeg", new Vector3(0, 0.72f, 0.82f), new Vector3(0, 1.08f, 0.65f), 0.035f, carbon);
 
         // Four tyres and metallic hubs. Wheels are visual only; assign WheelCollider visuals separately.
-        Wheel(root, "FrontLeft", new Vector3(-0.91f, 0.38f, 1.12f), tyre, metal);
-        Wheel(root, "FrontRight", new Vector3(0.91f, 0.38f, 1.12f), tyre, metal);
-        Wheel(root, "RearLeft", new Vector3(-0.94f, 0.43f, -1.05f), tyre, metal);
-        Wheel(root, "RearRight", new Vector3(0.94f, 0.43f, -1.05f), tyre, metal);
+        Wheel(root, "FrontLeft", new Vector3(-0.82f, 0.34f, 1.12f), tyre, metal);
+        Wheel(root, "FrontRight", new Vector3(0.82f, 0.34f, 1.12f), tyre, metal);
+        Wheel(root, "RearLeft", new Vector3(-0.84f, 0.34f, -1.08f), tyre, metal);
+        Wheel(root, "RearRight", new Vector3(0.84f, 0.34f, -1.08f), tyre, metal);
 
         // Simple suspension wishbones.
         Beam(root, "FrontWishboneL1", new Vector3(-0.28f, 0.37f, 0.76f), new Vector3(-0.90f, 0.40f, 1.12f), 0.025f, metal);
@@ -108,9 +108,9 @@ public sealed class FormulaCarVisualBuilder : MonoBehaviour
         pivot.SetParent(parent, false);
         pivot.localPosition = position;
 
-        GameObject wheel = Part(pivot, name + "_Tyre", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.28f, 0.16f, 0.28f), tyre);
+        GameObject wheel = Part(pivot, name + "_Tyre", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.34f, 0.16f, 0.34f), tyre);
         wheel.transform.localRotation = Quaternion.Euler(0, 0, 90);
-        GameObject rim = Part(pivot, name + "_Hub", PrimitiveType.Cylinder, new Vector3(0, 0, 0.012f), new Vector3(0.14f, 0.17f, 0.14f), hub);
+        GameObject rim = Part(pivot, name + "_Hub", PrimitiveType.Cylinder, new Vector3(0, 0, 0.012f), new Vector3(0.17f, 0.17f, 0.17f), hub);
         rim.transform.localRotation = Quaternion.Euler(0, 0, 90);
     }
 
