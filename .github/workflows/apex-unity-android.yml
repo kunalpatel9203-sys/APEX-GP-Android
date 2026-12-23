@@ -1,0 +1,52 @@
+name: APEX GP Unity Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'UnityEdition/**'
+      - '.github/workflows/apex-unity-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Compile and build APEX GP for Android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: UnityEdition/Library
+          key: UnityLibrary-2022.3.62f1-${{ hashFiles('UnityEdition/Assets/**', 'UnityEdition/Packages/**', 'UnityEdition/ProjectSettings/**') }}
+          restore-keys: |
+            UnityLibrary-2022.3.62f1-
+
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityEdition
+          unityVersion: 2022.3.62f1
+          targetPlatform: Android
+          buildName: APEX-GP
+          buildsPath: build
+          allowDirtyBuild: true
+
+      - name: Upload Android build
+        uses: actions/upload-artifact@v4
+        with:
+          name: APEX-GP-Android-APK
+          path: build/Android
+          if-no-files-found: error
+          retention-days: 14
