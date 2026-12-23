@@ -8,8 +8,8 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
   - Four-wheel `WheelCollider` drivetrain with adjustable front/rear torque split.
   - Speed-sensitive progressive steering with a simple Ackermann angle approximation, adjustable steering response and separate front/rear lateral-grip balance for understeer/oversteer tuning.
   - Automatic gearbox, RPM estimate, shift cut and engine braking.
-  - Brake balance with deceleration-based front load transfer, slip-triggered ABS and traction control.
-  - Chassis pitch/roll/yaw damping and clamped suspension-travel anti-roll calculation.
+  - Brake balance with deceleration-based front load transfer, slip-triggered ABS and per-driven-wheel traction control.
+  - Chassis pitch/roll/yaw damping and independently tunable front/rear anti-roll stiffness for balance adjustment.
   - Live telemetry for dynamic front brake bias and longitudinal deceleration.
   - Downforce, aerodynamic drag, lateral stability and anti-roll force.
   - Per-wheel tyre wear, carcass heating/cooling, temperature-window grip and vertical-load sensitivity.
