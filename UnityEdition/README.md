@@ -48,6 +48,7 @@ This is an original implementation using Unity physics and original procedural p
 New integration scripts:
 - `Assets/Scripts/Driving/APEXDrivingSceneBootstrap.cs` — add this to an empty GameObject in a blank 3D scene. It creates a simple oval asphalt test track with a collider, player formula car, WheelColliders, chase camera, EventSystem, touch steering/throttle/brake/gear controls and telemetry HUD.
 - `Assets/Scripts/Driving/FormulaChaseCamera.cs` — smoothed third-person chase camera.
+- `Assets/Scripts/Driving/FormulaAIOpponent.cs` — waypoint-following opponent using the same vehicle physics controller. The sandbox spawns four AI cars.
 
 The bootstrap is a first integration sandbox, not a recreation of a real Grand Prix circuit. It generates a simple oval and primitive barriers at runtime. It uses Unity's legacy UI Text and StandaloneInputModule for broad compatibility. For the first test, use the built-in Input Manager/legacy UI input handling. If the project is configured exclusively for the new Input System, enable the old Input Manager as well or replace the EventSystem input module.
 
