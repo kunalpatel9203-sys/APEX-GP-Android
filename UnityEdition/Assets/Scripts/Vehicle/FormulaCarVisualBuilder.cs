@@ -103,9 +103,14 @@ public sealed class FormulaCarVisualBuilder : MonoBehaviour
 
     private static void Wheel(Transform parent, string name, Vector3 position, Material tyre, Material hub)
     {
-        GameObject wheel = Part(parent, name + "_Tyre", PrimitiveType.Cylinder, position, new Vector3(0.28f, 0.16f, 0.28f), tyre);
+        GameObject pivotObject = new GameObject(name + "_WheelVisual");
+        Transform pivot = pivotObject.transform;
+        pivot.SetParent(parent, false);
+        pivot.localPosition = position;
+
+        GameObject wheel = Part(pivot, name + "_Tyre", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.28f, 0.16f, 0.28f), tyre);
         wheel.transform.localRotation = Quaternion.Euler(0, 0, 90);
-        GameObject rim = Part(parent, name + "_Hub", PrimitiveType.Cylinder, position + new Vector3(0, 0, 0.012f), new Vector3(0.14f, 0.17f, 0.14f), hub);
+        GameObject rim = Part(pivot, name + "_Hub", PrimitiveType.Cylinder, new Vector3(0, 0, 0.012f), new Vector3(0.14f, 0.17f, 0.14f), hub);
         rim.transform.localRotation = Quaternion.Euler(0, 0, 90);
     }
 
