@@ -6,7 +6,7 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
 
 - `Assets/Scripts/Driving/FormulaCarController.cs`
   - Four-wheel `WheelCollider` drivetrain with adjustable front/rear torque split.
-  - Speed-sensitive steering with a simple Ackermann angle approximation.
+  - Speed-sensitive progressive steering with a simple Ackermann angle approximation, adjustable steering response and separate front/rear lateral-grip balance for understeer/oversteer tuning.
   - Automatic gearbox, RPM estimate, shift cut and engine braking.
   - Brake balance with deceleration-based front load transfer, slip-triggered ABS and traction control.
   - Chassis pitch/roll/yaw damping and clamped suspension-travel anti-roll calculation.
