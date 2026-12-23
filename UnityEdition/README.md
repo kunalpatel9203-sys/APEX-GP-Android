@@ -10,7 +10,7 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
   - Automatic gearbox, RPM estimate, shift cut and engine braking.
   - Brake balance, slip-triggered ABS and traction control.
   - Downforce, aerodynamic drag, lateral stability and anti-roll force.
-  - Per-wheel tyre wear and temperature grip modifiers.
+  - Per-wheel tyre wear, carcass heating/cooling, temperature-window grip and vertical-load sensitivity.
   - Public telemetry properties: speed, gear, RPM, average tyre wear and temperature.
 - `Assets/Scripts/Driving/MobileDriveButton.cs`
   - Touch-and-hold accelerator/brake/steering buttons.
