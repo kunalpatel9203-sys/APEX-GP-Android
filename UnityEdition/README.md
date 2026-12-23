@@ -8,7 +8,9 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
   - Four-wheel `WheelCollider` drivetrain with adjustable front/rear torque split.
   - Speed-sensitive steering with a simple Ackermann angle approximation.
   - Automatic gearbox, RPM estimate, shift cut and engine braking.
-  - Brake balance, slip-triggered ABS and traction control.
+  - Brake balance with deceleration-based front load transfer, slip-triggered ABS and traction control.
+  - Chassis pitch/roll/yaw damping and clamped suspension-travel anti-roll calculation.
+  - Live telemetry for dynamic front brake bias and longitudinal deceleration.
   - Downforce, aerodynamic drag, lateral stability and anti-roll force.
   - Per-wheel tyre wear, carcass heating/cooling, temperature-window grip and vertical-load sensitivity.
   - Public telemetry properties: speed, gear, RPM, average tyre wear and temperature.
