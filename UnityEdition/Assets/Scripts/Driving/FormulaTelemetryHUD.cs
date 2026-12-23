@@ -30,11 +30,15 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
         if (refreshTimer > 0f) return;
         refreshTimer = refreshInterval;
 
-        if (speedText != null) speedText.text = Mathf.RoundToInt(car.SpeedKph) + " km/h";
-        if (gearText != null) gearText.text = "GEAR  " + car.CurrentGear;
-        if (rpmText != null) rpmText.text = Mathf.RoundToInt(car.EngineRpm).ToString("N0") + " rpm";
-        if (tyreText != null)
-            tyreText.text = "TYRE  " + Mathf.RoundToInt(car.AverageTyreTemperature) + "°C  |  "
-                + Mathf.RoundToInt(car.AverageTyreWear * 100f) + "% wear";
+        string speed = Mathf.RoundToInt(car.SpeedKph) + " km/h";
+        string gear = "GEAR " + car.CurrentGear;
+        string rpm = Mathf.RoundToInt(car.EngineRpm).ToString("N0") + " rpm";
+        string tyre = "TYRE " + Mathf.RoundToInt(car.AverageTyreTemperature) + "°C | "
+            + Mathf.RoundToInt(car.AverageTyreWear * 100f) + "% wear";
+        if (speedText != null) speedText.text = gearText == null && rpmText == null && tyreText == null
+            ? speed + "     " + gear + "     " + rpm + "     " + tyre : speed;
+        if (gearText != null) gearText.text = gear;
+        if (rpmText != null) rpmText.text = rpm;
+        if (tyreText != null) tyreText.text = tyre;
     }
 }
