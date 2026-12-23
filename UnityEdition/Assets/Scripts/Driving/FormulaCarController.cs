@@ -78,7 +78,8 @@ public sealed class FormulaCarController : MonoBehaviour
 
     public float EngineHealthPercent => engineHealth * 100f;
     public float AeroHealthPercent => aeroHealth * 100f;
-    public float DamagePercent => (1f - Mathf.Min(engineHealth, aeroHealth)) * 100f;
+    public float DamagePercent => Mathf.Max(1f - engineHealth, Mathf.Max(1f - aeroHealth, steeringDamage)) * 100f;
+    public float SteeringHealthPercent => (1f - steeringDamage) * 100f;
 
     public float SpeedKph => body == null ? 0f : body.velocity.magnitude * 3.6f;
     public int CurrentGear => currentGear;
@@ -245,7 +246,6 @@ public sealed class FormulaCarController : MonoBehaviour
         {
             WheelCollider wheel = wheels[i];
             if (wheel == null) continue;
-            float slip = GetAbsSlip(wheel);
             float loadFactor = 1f;
             if (wheel.GetGroundHit(out WheelHit hit))
             {
