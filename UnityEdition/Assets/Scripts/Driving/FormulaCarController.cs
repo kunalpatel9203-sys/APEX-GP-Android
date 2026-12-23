@@ -84,6 +84,14 @@ public sealed class FormulaCarController : MonoBehaviour
         body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         wheels = new[] { frontLeft, frontRight, rearLeft, rearRight };
+        Transform visualRoot = transform.Find("APEX_FormulaCar_Visual");
+        if (visualRoot != null)
+        {
+            if (frontLeftVisual == null) frontLeftVisual = visualRoot.Find("FrontLeft_WheelVisual");
+            if (frontRightVisual == null) frontRightVisual = visualRoot.Find("FrontRight_WheelVisual");
+            if (rearLeftVisual == null) rearLeftVisual = visualRoot.Find("RearLeft_WheelVisual");
+            if (rearRightVisual == null) rearRightVisual = visualRoot.Find("RearRight_WheelVisual");
+        }
         baseForwardFriction = new WheelFrictionCurve[4];
         baseSidewaysFriction = new WheelFrictionCurve[4];
         for (int i = 0; i < wheels.Length; i++)
