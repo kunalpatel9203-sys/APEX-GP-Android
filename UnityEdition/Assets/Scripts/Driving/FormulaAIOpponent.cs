@@ -11,7 +11,7 @@ public sealed class FormulaAIOpponent : MonoBehaviour
     [SerializeField] private FormulaCarController car;
     [SerializeField, Min(0f)] private float straightLineTargetKph = 205f;
     [SerializeField, Min(0f)] private float minimumCornerSpeedKph = 92f;
-    [SerializeField, Min(1f)] private float waypointReachDistance = 13f;
+    [SerializeField, Min(1f)] private float waypointReachDistance = 5.5f;
     [SerializeField, Min(1)] private int lookAheadWaypoints = 3;
     [SerializeField, Range(0.1f, 2f)] private float steeringGain = 0.9f;
     [SerializeField, Min(0f)] private float brakingMarginKph = 9f;
