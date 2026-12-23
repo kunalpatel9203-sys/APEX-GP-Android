@@ -37,6 +37,7 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
 
         BuildTrack();
         FormulaCarController car = BuildPlayerCar();
+        BuildAIOpponents();
         BuildCamera(car.transform);
         BuildTouchUI(car);
     }
@@ -115,6 +116,52 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
         block.transform.rotation = Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f);
         block.transform.localScale = new Vector3(1.8f, 0.9f, 0.45f);
         block.GetComponent<Renderer>().sharedMaterial = barrier;
+    }
+
+    private void BuildAIOpponents()
+    {
+        const int pathCount = 64;
+        Vector3[] racingLine = new Vector3[pathCount];
+        for (int i = 0; i < pathCount; i++)
+        {
+            float angle = i * Mathf.PI * 2f / pathCount;
+            racingLine[i] = new Vector3(Mathf.Sin(angle) * trackRadiusX, 0.1f, Mathf.Cos(angle) * trackRadiusZ);
+        }
+
+        float[] startAngles = { 0.48f, 1.02f, 1.56f, 2.10f };
+        for (int i = 0; i < startAngles.Length; i++)
+        {
+            float angle = startAngles[i];
+            Vector3 radial = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)).normalized;
+            Vector3 position = new Vector3(Mathf.Sin(angle) * trackRadiusX, 0.1f,
+                Mathf.Cos(angle) * trackRadiusZ) + radial * (i % 2 == 0 ? -1.8f : 1.8f);
+            Vector3 tangent = new Vector3(Mathf.Cos(angle) * trackRadiusX, 0f,
+                -Mathf.Sin(angle) * trackRadiusZ).normalized;
+
+            GameObject opponent = new GameObject("APEX_AI_Opponent_" + (i + 1));
+            opponent.transform.position = position;
+            opponent.transform.rotation = Quaternion.LookRotation(tangent, Vector3.up);
+            Rigidbody body = opponent.AddComponent<Rigidbody>();
+            body.mass = 790f;
+            body.drag = 0.015f;
+            body.angularDrag = 0.5f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            BoxCollider chassis = opponent.AddComponent<BoxCollider>();
+            chassis.center = new Vector3(0f, 0.38f, -0.05f);
+            chassis.size = new Vector3(1.35f, 0.55f, 3.1f);
+
+            WheelCollider fl = MakeWheel(opponent.transform, "WheelCollider_FL", -0.82f, 0.34f, 1.12f);
+            WheelCollider fr = MakeWheel(opponent.transform, "WheelCollider_FR", 0.82f, 0.34f, 1.12f);
+            WheelCollider rl = MakeWheel(opponent.transform, "WheelCollider_RL", -0.84f, 0.34f, -1.08f);
+            WheelCollider rr = MakeWheel(opponent.transform, "WheelCollider_RR", 0.84f, 0.34f, -1.08f);
+            FormulaCarController controller = opponent.AddComponent<FormulaCarController>();
+            controller.ConfigureWheelColliders(fl, fr, rl, rr);
+            opponent.AddComponent<FormulaCarVisualBuilder>();
+            FormulaAIOpponent ai = opponent.AddComponent<FormulaAIOpponent>();
+            int startIndex = Mathf.RoundToInt(angle / (Mathf.PI * 2f) * pathCount);
+            ai.Configure(controller, racingLine, startIndex);
+        }
     }
 
     private FormulaCarController BuildPlayerCar()
