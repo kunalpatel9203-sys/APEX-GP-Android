@@ -96,7 +96,7 @@ public sealed class FormulaCarController : MonoBehaviour
 
     public float FrontBrakeBiasPercent => dynamicBrakeBias * 100f;
     public float LongitudinalDecelerationG => longitudinalDecelerationG;
-    public float SteeringAngleDegrees => filteredSteer * Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, Mathf.Clamp01(SpeedKph / 300f));
+    public float SteeringAngleDegrees => CalculateSteeringAngleDegrees();
 
     public float EngineHealthPercent => engineHealth * 100f;
     public float AeroHealthPercent => aeroHealth * 100f;
@@ -212,12 +212,8 @@ public sealed class FormulaCarController : MonoBehaviour
 
     private void UpdateSteering(float dt)
     {
-        float speed01 = Mathf.Clamp01(SpeedKph / 300f);
-        float steerAngle = Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, speed01);
-        steerAngle *= 1f - highSpeedSteeringReduction * speed01;
         filteredSteer = Mathf.MoveTowards(filteredSteer, steerInput, steeringResponse * dt);
-        float shapedInput = Mathf.Sign(filteredSteer) * Mathf.Pow(Mathf.Abs(filteredSteer), steeringCurveExponent);
-        float angle = shapedInput * steerAngle * (1f - steeringDamage * 0.45f);
+        float angle = CalculateSteeringAngleDegrees();
         // Ackermann approximation: inner wheel turns slightly more than outer.
         float wheelbase = 3.6f;
         float track = 1.6f;
@@ -226,6 +222,15 @@ public sealed class FormulaCarController : MonoBehaviour
         float outer = Mathf.Atan(wheelbase / (turnRadius + track * 0.5f)) * Mathf.Rad2Deg;
         if (angle >= 0f) { frontLeft.steerAngle = outer; frontRight.steerAngle = inner; }
         else { frontLeft.steerAngle = -inner; frontRight.steerAngle = -outer; }
+    }
+
+    private float CalculateSteeringAngleDegrees()
+    {
+        float speed01 = Mathf.Clamp01(SpeedKph / 300f);
+        float steerAngle = Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, speed01);
+        steerAngle *= 1f - highSpeedSteeringReduction * speed01;
+        float shapedInput = Mathf.Sign(filteredSteer) * Mathf.Pow(Mathf.Abs(filteredSteer), steeringCurveExponent);
+        return shapedInput * steerAngle * (1f - steeringDamage * 0.45f);
     }
 
     private void ApplyDriveAndBrakes()
