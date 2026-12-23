@@ -17,6 +17,12 @@ public sealed class FormulaTelemetryHUD : MonoBehaviour
 
     private float refreshTimer;
 
+    public void Configure(FormulaCarController controller, Text speedReadout)
+    {
+        car = controller;
+        speedText = speedReadout;
+    }
+
     private void Update()
     {
         if (car == null) return;
