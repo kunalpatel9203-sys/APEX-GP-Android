@@ -17,6 +17,8 @@ This is the Unity/C# source track alongside the existing browser prototype in `d
   - One-tap shift-up and shift-down buttons.
 - `Assets/Scripts/Driving/MobileSteeringPad.cs`
   - Analogue touch steering: drag left/right and release to centre.
+- `Assets/Scripts/Driving/FormulaTelemetryHUD.cs`
+  - Optional live speed, gear, RPM, tyre temperature and wear readout using standard Unity UI Text fields.
 - `Assets/Scripts/Vehicle/FormulaCarVisualBuilder.cs`
   - Original procedural open-wheel placeholder model. It is not a finished production vehicle mesh.
 
