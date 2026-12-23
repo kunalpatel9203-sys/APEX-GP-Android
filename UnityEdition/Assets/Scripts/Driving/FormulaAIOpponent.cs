@@ -48,7 +48,12 @@ public sealed class FormulaAIOpponent : MonoBehaviour
         if (Vector3.Distance(transform.position, currentWaypoint) < waypointReachDistance)
             waypointIndex = (waypointIndex + 1) % path.Length;
 
-        int targetIndex = (waypointIndex + lookAheadWaypoints) % path.Length;
+        // Increase preview distance with speed so the AI does not make
+        // abrupt steering corrections when travelling quickly.
+        int adaptiveLookAhead = Mathf.RoundToInt(Mathf.Lerp(
+            lookAheadWaypoints, lookAheadWaypoints + 3,
+            Mathf.InverseLerp(60f, 210f, car.SpeedKph)));
+        int targetIndex = (waypointIndex + adaptiveLookAhead) % path.Length;
         int nextIndex = (targetIndex + 2) % path.Length;
         Vector3 target = path[targetIndex];
         Vector3 pathDirection = (path[(targetIndex + 1) % path.Length] - path[targetIndex]).normalized;
