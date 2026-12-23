@@ -96,6 +96,21 @@ public sealed class FormulaCarController : MonoBehaviour
         }
     }
 
+    /// <summary>Runtime scene bootstrap hook; also refreshes captured tyre curves.</summary>
+    public void ConfigureWheelColliders(WheelCollider fl, WheelCollider fr, WheelCollider rl, WheelCollider rr)
+    {
+        frontLeft = fl; frontRight = fr; rearLeft = rl; rearRight = rr;
+        wheels = new[] { frontLeft, frontRight, rearLeft, rearRight };
+        baseForwardFriction = new WheelFrictionCurve[4];
+        baseSidewaysFriction = new WheelFrictionCurve[4];
+        for (int i = 0; i < 4; i++)
+        {
+            if (wheels[i] == null) continue;
+            baseForwardFriction[i] = wheels[i].forwardFriction;
+            baseSidewaysFriction[i] = wheels[i].sidewaysFriction;
+        }
+    }
+
     // Connect mobile UI controls or a steering wheel to these methods.
     public void SetThrottle(float value) => throttleInput = Mathf.Clamp01(value);
     public void SetBrake(float value) => brakeInput = Mathf.Clamp01(value);
