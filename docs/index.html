@@ -74,15 +74,28 @@ function dims(){let t=tracks[track];return {cx:W/2,cy:H*.51,rx:Math.min(W*.36,19
 function point(a,scale=1){const pts=realLayouts[track],n=pts.length;let u=((a/(Math.PI*2))%1+1)%1*n;let i=Math.floor(u),f=u-i,p=pts[i],q=pts[(i+1)%n];const unit=Math.min(W*.72,H*.58);return {x:W/2+(p[0]+(q[0]-p[0])*f)*unit*scale,y:H*.50-(p[1]+(q[1]-p[1])*f)*unit*scale};}
 function path(scale){const pts=realLayouts[track],unit=Math.min(W*.72,H*.58);ctx.beginPath();pts.forEach((p,i)=>{const x=W/2+p[0]*unit*scale,y=H*.50-p[1]*unit*scale;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.closePath();}
 function car(x,y,a,color,scale=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);ctx.fillStyle='#111';ctx.fillRect(-13,-9,26,18);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-8,-7);ctx.lineTo(10,-6);ctx.lineTo(16,0);ctx.lineTo(10,6);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.fillStyle='#b9e8f5';ctx.fillRect(-3,-5,7,10);ctx.fillStyle='#ddd';ctx.fillRect(11,-10,5,20);ctx.fillRect(-15,-10,4,20);ctx.restore()}
-function draw(){ctx.clearRect(0,0,W,H);let t=tracks[track];ctx.fillStyle=t.bg;ctx.fillRect(0,0,W,H);let d=dims();
-ctx.fillStyle='#32804b';path(1.35);ctx.fill();
-ctx.strokeStyle='#e8e8e8';ctx.lineWidth=84;ctx.lineJoin='round';path(1);ctx.stroke();
-ctx.strokeStyle='#42464d';ctx.lineWidth=76;ctx.lineJoin='round';path(1);ctx.stroke();
-ctx.strokeStyle='#f7f7f7';ctx.lineWidth=2;ctx.setLineDash([14,13]);path(1);ctx.stroke();ctx.setLineDash([]);
-let p0=point(0);ctx.fillStyle='#fff';ctx.fillRect(p0.x-4,p0.y-39,8,78);
-rivals.forEach(r=>{let p=point(r.a);let q=point(r.a+.01);car(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),'#'+r.c.slice(1),.82)});
-let p=point(angle),q=point(angle+.01);car(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),'#ed263f',1);
-ctx.fillStyle='rgba(5,12,22,.8)';ctx.fillRect(12,12,Math.min(260,W-24),42);ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.fillText((track+1)+' / 30  •  '+t.name.toUpperCase(),22,38)}
+function draw(){ctx.clearRect(0,0,W,H);let t=tracks[track];ctx.fillStyle=t.bg;ctx.fillRect(0,0,W,H);
+ // Subtle grass texture and infield details
+ ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle='#d9efb0';ctx.lineWidth=1;
+ for(let y=12;y<H;y+=24){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y+7);ctx.stroke()}ctx.restore();
+ // Run-off gravel, safety barrier and alternating kerbs around the real circuit centre-line
+ ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.strokeStyle='#b8ad98';ctx.lineWidth=142;path(1);ctx.stroke();
+ ctx.strokeStyle='#252b31';ctx.lineWidth=112;path(1);ctx.stroke();
+ ctx.strokeStyle='#f3f0e8';ctx.lineWidth=94;ctx.setLineDash([22,18]);path(1);ctx.stroke();
+ ctx.strokeStyle='#d63b42';ctx.lineWidth=94;ctx.lineDashOffset=20;path(1);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
+ // Tarmac with edge lines and a subtle centre seam
+ ctx.strokeStyle='#f4f4ef';ctx.lineWidth=84;path(1);ctx.stroke();
+ ctx.strokeStyle='#343a40';ctx.lineWidth=76;path(1);ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5;ctx.setLineDash([18,22]);path(1);ctx.stroke();ctx.setLineDash([]);
+ // Start/finish stripe across the track
+ let p0=point(0),p1=point(.01),tx=p1.x-p0.x,ty=p1.y-p0.y,len=Math.hypot(tx,ty)||1,nx=-ty/len,ny=tx/len;
+ ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(p0.x-nx*39,p0.y-ny*39);ctx.lineTo(p0.x+nx*39,p0.y+ny*39);ctx.stroke();
+ ctx.strokeStyle='#171a20';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p0.x-nx*39,p0.y-ny*39);ctx.lineTo(p0.x+nx*39,p0.y+ny*39);ctx.stroke();
+ // Cars cast small shadows onto the racing surface
+ rivals.forEach(r=>{let p=point(r.a),q=point(r.a+.01);car(p.x+2,p.y+3,Math.atan2(q.y-p.y,q.x-p.x),'#'+r.c.slice(1),.82)});
+ let p=point(angle),q=point(angle+.01);car(p.x+2,p.y+3,Math.atan2(q.y-p.y,q.x-p.x),'#ed263f',1);
+ ctx.fillStyle='rgba(5,12,22,.82)';ctx.fillRect(12,12,Math.min(260,W-24),42);ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.fillText((track+1)+' / 30  •  '+t.name.toUpperCase(),22,38)}
 let last=performance.now();function frame(now){let dt=Math.min((now-last)/1000,.04);last=now;if(!finished){elapsed+=dt;let accel=gas?92:-24;speed=Math.max(0,Math.min(290,speed+accel*dt-(braking?180*dt:0)));angle+=(steer*speed/290)*dt*1.35;progress+=speed/290*dt*.18;rivals.forEach(r=>r.a+=r.s*dt*(.7+speed/500));if(progress>=1){progress=0;lap++;if(lap>3){finished=true;lap=3;if(mode==='career'){careerWins++;if(careerWins>=6)careerLevel=2;else if(careerWins>=3)careerLevel=1;updateSeries();$('message').textContent='FINISH! '+seriesNames[careerLevel]+' · Career wins: '+careerWins+'/6. Change circuit to race again.'}else{$('message').textContent='PRACTICE FINISHED! Switch to Career when you are ready.'}}}}
 $('speed').textContent=Math.round(speed);$('lap').textContent=lap+'/3';$('pos').textContent='1/4';if(best===0&&elapsed>0&&lap>1){best=elapsed;$('best').textContent=best.toFixed(1)+'s'}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 updateSeries();
