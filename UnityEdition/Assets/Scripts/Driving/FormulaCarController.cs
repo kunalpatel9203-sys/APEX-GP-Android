@@ -70,6 +70,7 @@ public sealed class FormulaCarController : MonoBehaviour
     private int currentGear = 1;
     private float engineRpm = 4500f;
     private float shiftTimer;
+    private bool visualsBound;
 
     public float SpeedKph => body == null ? 0f : body.velocity.magnitude * 3.6f;
     public int CurrentGear => currentGear;
@@ -84,14 +85,7 @@ public sealed class FormulaCarController : MonoBehaviour
         body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         wheels = new[] { frontLeft, frontRight, rearLeft, rearRight };
-        Transform visualRoot = transform.Find("APEX_FormulaCar_Visual");
-        if (visualRoot != null)
-        {
-            if (frontLeftVisual == null) frontLeftVisual = visualRoot.Find("FrontLeft_WheelVisual");
-            if (frontRightVisual == null) frontRightVisual = visualRoot.Find("FrontRight_WheelVisual");
-            if (rearLeftVisual == null) rearLeftVisual = visualRoot.Find("RearLeft_WheelVisual");
-            if (rearRightVisual == null) rearRightVisual = visualRoot.Find("RearRight_WheelVisual");
-        }
+        TryBindWheelVisuals();
         baseForwardFriction = new WheelFrictionCurve[4];
         baseSidewaysFriction = new WheelFrictionCurve[4];
         for (int i = 0; i < wheels.Length; i++)
@@ -123,6 +117,7 @@ public sealed class FormulaCarController : MonoBehaviour
         ApplyAerodynamics();
         ApplyAntiRoll(frontLeft, frontRight);
         ApplyAntiRoll(rearLeft, rearRight);
+        TryBindWheelVisuals();
         UpdateWheel(frontLeft, frontLeftVisual);
         UpdateWheel(frontRight, frontRightVisual);
         UpdateWheel(rearLeft, rearLeftVisual);
@@ -271,6 +266,18 @@ public sealed class FormulaCarController : MonoBehaviour
         if (!wheel.GetGroundHit(out WheelHit hit)) return 1f;
         Vector3 local = wheel.transform.InverseTransformPoint(hit.point);
         return (-local.y - wheel.radius) / Mathf.Max(wheel.suspensionDistance, 0.001f);
+    }
+
+    private void TryBindWheelVisuals()
+    {
+        if (visualsBound) return;
+        Transform visualRoot = transform.Find("APEX_FormulaCar_Visual");
+        if (visualRoot == null) return;
+        if (frontLeftVisual == null) frontLeftVisual = visualRoot.Find("FrontLeft_WheelVisual");
+        if (frontRightVisual == null) frontRightVisual = visualRoot.Find("FrontRight_WheelVisual");
+        if (rearLeftVisual == null) rearLeftVisual = visualRoot.Find("RearLeft_WheelVisual");
+        if (rearRightVisual == null) rearRightVisual = visualRoot.Find("RearRight_WheelVisual");
+        visualsBound = frontLeftVisual != null && frontRightVisual != null && rearLeftVisual != null && rearRightVisual != null;
     }
 
     private bool WheelsReady() =>
