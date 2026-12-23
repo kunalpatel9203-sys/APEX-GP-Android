@@ -36,6 +36,8 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField, Range(5f, 35f)] private float lowSpeedSteerAngle = 25f;
     [SerializeField, Range(2f, 25f)] private float highSpeedSteerAngle = 7.5f;
     [SerializeField, Min(0f)] private float steeringResponse = 8f;
+    [SerializeField, Range(0.7f, 2.2f)] private float steeringCurveExponent = 1.35f;
+    [SerializeField, Range(0f, 0.6f)] private float highSpeedSteeringReduction = 0.22f;
     [SerializeField, Min(0f)] private float antiRollForce = 7200f;
     [SerializeField] private Vector3 centerOfMass = new Vector3(0f, -0.38f, 0.08f);
     [SerializeField, Min(0f)] private float pitchDamping = 1.8f;
@@ -64,6 +66,8 @@ public sealed class FormulaCarController : MonoBehaviour
     [SerializeField, Range(5f, 45f)] private float tyreTemperatureWindow = 24f;
     [SerializeField, Min(100f)] private float referenceWheelLoad = 1900f;
     [SerializeField, Range(0f, 0.5f)] private float tyreLoadSensitivity = 0.12f;
+    [SerializeField, Range(0.75f, 1.25f)] private float frontLateralGrip = 1.0f;
+    [SerializeField, Range(0.75f, 1.25f)] private float rearLateralGrip = 1.04f;
     [SerializeField, Min(0f)] private float slipHeatingRate = 10f;
     [SerializeField, Min(0f)] private float brakeHeatingRate = 0.0008f;
     [SerializeField, Range(0f, 100f)] private float ambientTyreTemperature = 25f;
@@ -92,6 +96,7 @@ public sealed class FormulaCarController : MonoBehaviour
 
     public float FrontBrakeBiasPercent => dynamicBrakeBias * 100f;
     public float LongitudinalDecelerationG => longitudinalDecelerationG;
+    public float SteeringAngleDegrees => filteredSteer * Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, Mathf.Clamp01(SpeedKph / 300f));
 
     public float EngineHealthPercent => engineHealth * 100f;
     public float AeroHealthPercent => aeroHealth * 100f;
@@ -209,8 +214,10 @@ public sealed class FormulaCarController : MonoBehaviour
     {
         float speed01 = Mathf.Clamp01(SpeedKph / 300f);
         float steerAngle = Mathf.Lerp(lowSpeedSteerAngle, highSpeedSteerAngle, speed01);
+        steerAngle *= 1f - highSpeedSteeringReduction * speed01;
         filteredSteer = Mathf.MoveTowards(filteredSteer, steerInput, steeringResponse * dt);
-        float angle = filteredSteer * steerAngle * (1f - steeringDamage * 0.45f);
+        float shapedInput = Mathf.Sign(filteredSteer) * Mathf.Pow(Mathf.Abs(filteredSteer), steeringCurveExponent);
+        float angle = shapedInput * steerAngle * (1f - steeringDamage * 0.45f);
         // Ackermann approximation: inner wheel turns slightly more than outer.
         float wheelbase = 3.6f;
         float track = 1.6f;
@@ -310,7 +317,8 @@ public sealed class FormulaCarController : MonoBehaviour
             WheelFrictionCurve forward = baseForwardFriction[i];
             WheelFrictionCurve sideways = baseSidewaysFriction[i];
             forward.stiffness = Mathf.Max(0.1f, baseForwardFriction[i].stiffness * grip);
-            sideways.stiffness = Mathf.Max(0.1f, baseSidewaysFriction[i].stiffness * grip);
+            float axleGrip = i < 2 ? frontLateralGrip : rearLateralGrip;
+            sideways.stiffness = Mathf.Max(0.1f, baseSidewaysFriction[i].stiffness * grip * axleGrip);
             wheel.forwardFriction = forward;
             wheel.sidewaysFriction = sideways;
         }
