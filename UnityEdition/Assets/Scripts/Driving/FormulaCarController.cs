@@ -321,13 +321,16 @@ public sealed class FormulaCarController : MonoBehaviour
 
         float severity = Mathf.Clamp01((impactSpeed - 5.5f) / 22f);
         float damage = severity * 0.24f;
-        Vector3 localImpact = transform.InverseTransformDirection(-collision.relativeVelocity.normalized);
+        Vector3 contactPoint = collision.contactCount > 0
+            ? collision.GetContact(0).point : transform.position;
+        Vector3 localContact = transform.InverseTransformPoint(contactPoint);
 
+        // Classify impact by where the other object contacts the chassis.
         // Nose impacts damage aero; rear impacts affect the power unit;
         // side impacts introduce steering pull. Damage remains for the session.
-        if (localImpact.z > 0.35f)
+        if (localContact.z > 0.55f)
             aeroHealth = Mathf.Clamp01(aeroHealth - damage * 1.25f);
-        else if (localImpact.z < -0.35f)
+        else if (localContact.z < -0.75f)
             engineHealth = Mathf.Clamp01(engineHealth - damage);
         else
             steeringDamage = Mathf.Clamp01(steeringDamage + damage * 0.8f);
