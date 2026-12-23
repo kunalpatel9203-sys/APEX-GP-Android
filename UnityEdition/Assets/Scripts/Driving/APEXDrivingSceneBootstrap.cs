@@ -141,8 +141,7 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
 
         FormulaCarController controller = car.AddComponent<FormulaCarController>();
         controller.ConfigureWheelColliders(fl, fr, rl, rr);
-        FormulaCarVisualBuilder visual = car.AddComponent<FormulaCarVisualBuilder>();
-        visual.Build();
+        car.AddComponent<FormulaCarVisualBuilder>();
         return controller;
     }
 
