@@ -15,6 +15,10 @@ public sealed class FormulaAIOpponent : MonoBehaviour
     [SerializeField, Min(1)] private int lookAheadWaypoints = 3;
     [SerializeField, Range(0.1f, 2f)] private float steeringGain = 0.9f;
     [SerializeField, Min(0f)] private float brakingMarginKph = 9f;
+    [SerializeField, Range(2, 10)] private int cornerPreviewWaypoints = 6;
+    [SerializeField, Min(0.1f)] private float throttleResponse = 2.8f;
+    [SerializeField, Min(0.1f)] private float brakeResponse = 5f;
+    [SerializeField, Min(0f)] private float cornerSpeedSafetyKph = 8f;
     [Header("Overtaking")]
     [SerializeField, Min(1f)] private float detectionRadius = 12f;
     [SerializeField, Min(0.5f)] private float sideStep = 2.2f;
@@ -23,6 +27,8 @@ public sealed class FormulaAIOpponent : MonoBehaviour
     private Vector3[] path;
     private int waypointIndex;
     private float preferredPassingSide;
+    private float smoothedThrottle;
+    private float smoothedBrake;
 
     public void Configure(FormulaCarController controller, Vector3[] racingLine, int startIndex)
     {
@@ -55,11 +61,38 @@ public sealed class FormulaAIOpponent : MonoBehaviour
         Vector3 toNext = (path[nextIndex] - path[targetIndex]).normalized;
         float cornerAngle = Vector3.Angle(toTarget, toNext);
         float targetSpeed = Mathf.Lerp(straightLineTargetKph, minimumCornerSpeedKph, Mathf.InverseLerp(8f, 82f, cornerAngle));
+        targetSpeed = Mathf.Min(targetSpeed, PreviewCornerSpeed(targetIndex));
+        targetSpeed = Mathf.Max(minimumCornerSpeedKph, targetSpeed - cornerSpeedSafetyKph);
+
         float speed = car.SpeedKph;
-        float throttle = speed < targetSpeed - 5f ? Mathf.Clamp01((targetSpeed - speed) / 45f + 0.25f) : 0f;
-        float brake = speed > targetSpeed + brakingMarginKph ? Mathf.Clamp01((speed - targetSpeed) / 55f) : 0f;
-        car.SetThrottle(throttle);
-        car.SetBrake(brake);
+        float desiredThrottle = speed < targetSpeed - 5f ? Mathf.Clamp01((targetSpeed - speed) / 45f + 0.25f) : 0f;
+        float desiredBrake = speed > targetSpeed + brakingMarginKph ? Mathf.Clamp01((speed - targetSpeed) / 42f) : 0f;
+        smoothedThrottle = Mathf.MoveTowards(smoothedThrottle, desiredThrottle, throttleResponse * Time.deltaTime);
+        smoothedBrake = Mathf.MoveTowards(smoothedBrake, desiredBrake, brakeResponse * Time.deltaTime);
+        if (smoothedBrake > 0.08f) smoothedThrottle = 0f;
+        car.SetThrottle(smoothedThrottle);
+        car.SetBrake(smoothedBrake);
+    }
+
+    private float PreviewCornerSpeed(int fromIndex)
+    {
+        float safestSpeed = straightLineTargetKph;
+        int previewCount = Mathf.Min(cornerPreviewWaypoints, path.Length - 2);
+        for (int i = 0; i < previewCount; i++)
+        {
+            int index = (fromIndex + i) % path.Length;
+            Vector3 incoming = (path[index] - path[(index - 1 + path.Length) % path.Length]).normalized;
+            Vector3 outgoing = (path[(index + 1) % path.Length] - path[index]).normalized;
+            float angle = Vector3.Angle(incoming, outgoing);
+            float cornerLimit = Mathf.Lerp(straightLineTargetKph, minimumCornerSpeedKph,
+                Mathf.InverseLerp(5f, 78f, angle));
+            // Reduce speed further for corners that arrive sooner.
+            float distanceAhead = Vector3.Distance(transform.position, path[index]);
+            float urgency = 1f - Mathf.Clamp01(distanceAhead / 70f);
+            cornerLimit = Mathf.Lerp(straightLineTargetKph, cornerLimit, Mathf.Clamp01(urgency + 0.25f));
+            safestSpeed = Mathf.Min(safestSpeed, cornerLimit);
+        }
+        return safestSpeed;
     }
 
     private Vector3 CalculatePassingOffset(Vector3 pathDirection)
@@ -94,6 +127,7 @@ public sealed class FormulaAIOpponent : MonoBehaviour
     private void OnDisable()
     {
         if (car == null) return;
+        smoothedThrottle = smoothedBrake = 0f;
         car.SetThrottle(0f);
         car.SetBrake(0f);
         car.SetSteering(0f);
