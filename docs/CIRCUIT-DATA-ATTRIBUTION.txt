@@ -1,0 +1,9 @@
+APEX GP circuit geometry attribution
+
+The 30 circuit centre-line layouts bundled in docs/index.html are derived from the GeoJSON dataset in:
+https://github.com/bacinger/f1-circuits
+
+Dataset author: Tomislav Bacinger
+Dataset licence: MIT (see the upstream repository's LICENSE.md)
+
+The source coordinates are transformed for display in the APEX GP browser prototype. Circuit names and geometry are provided for educational/game-development use. APEX GP is an independent project and is not affiliated with Formula One or the FIA.
