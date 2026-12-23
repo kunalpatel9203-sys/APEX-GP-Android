@@ -55,18 +55,22 @@ const tracks=[
 {name:'South African GP',country:'Kyalami',rx:1.04,ry:.78,a:.14,b:.07,c:.05,bg:'#a18a59'},
 {name:'Indian GP',country:'Buddh International',rx:1.08,ry:.72,a:.11,b:.06,c:.04,bg:'#a98e62'},
 {name:'Turkish GP',country:'Istanbul Park',rx:1.00,ry:.80,a:.17,b:.10,c:.05,bg:'#57835a'},
-{name:'French GP',country:'Paul Ricard',rx:1.10,ry:.70,a:.07,b:.04,c:.02,bg:'#9a9a78'},\n{name:'Madrid GP',country:'Madrid',rx:1.04,ry:.76,a:.12,b:.08,c:.04,bg:'#b69a72'}
+{name:'French GP',country:'Paul Ricard',rx:1.10,ry:.70,a:.07,b:.04,c:.02,bg:'#9a9a78'},
+{name:'Madrid GP',country:'Madrid',rx:1.04,ry:.76,a:.12,b:.08,c:.04,bg:'#b69a72'}
 ];
 const sel=document.getElementById('track');
 tracks.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+t.name;sel.appendChild(o)});
-let track=0,mode='practice',angle=0,speed=0,steer=0,gas=false,braking=false,lap=1,progress=0,elapsed=0,best=0,finished=false,careerWins=0,careerLevel=0;\nconst seriesNames=['F3 ROOKIE','F2 ROOKIE','F1 DRIVER'];\nfunction updateSeries(){document.getElementById('series').textContent=mode==='practice'?'FREE PRACTICE':seriesNames[careerLevel];}
+let track=0,mode='practice',angle=0,speed=0,steer=0,gas=false,braking=false,lap=1,progress=0,elapsed=0,best=0,finished=false,careerWins=0,careerLevel=0;
+const seriesNames=['F3 ROOKIE','F2 ROOKIE','F1 DRIVER'];
+function updateSeries(){document.getElementById('series').textContent=mode==='practice'?'FREE PRACTICE':seriesNames[careerLevel];}
 let rivals=[{a:1.2,s:.34,c:'#2e82ed'},{a:2.9,s:.31,c:'#f4d33f'},{a:4.8,s:.29,c:'#eeeeee'}];
 const $=id=>document.getElementById(id);
 function bind(id,fn){let e=$(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);fn(true)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.addEventListener(t,()=>fn(false)))}
 bind('left',v=>steer=v?-1:0);bind('right',v=>steer=v?1:0);bind('go',v=>gas=v);bind('brake',v=>braking=v);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='ArrowUp'||e.key==='w')gas=true;if(e.key==='ArrowDown'||e.key==='s')braking=true});
 addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))steer=0;if(['ArrowUp','w'].includes(e.key))gas=false;if(['ArrowDown','s'].includes(e.key))braking=false});
-$('track').onchange=e=>{track=+e.target.value;best=0;$('best').textContent='--';reset()};\n$('mode').onchange=e=>{mode=e.target.value;updateSeries();reset()};
+$('track').onchange=e=>{track=+e.target.value;best=0;$('best').textContent='--';reset()};
+$('mode').onchange=e=>{mode=e.target.value;updateSeries();reset()};
 function reset(){angle=0;speed=0;progress=0;lap=1;elapsed=0;finished=false;rivals.forEach((r,i)=>r.a=[1.2,2.9,4.8][i]);$('message').textContent=(mode==='practice'?'Free practice · ':'Career · '+seriesNames[careerLevel]+' · ')+tracks[track].name+' — start driving! Hold GO.'}
 function dims(){let t=tracks[track];return {cx:W/2,cy:H*.51,rx:Math.min(W*.36,190)*t.rx,ry:Math.min(H*.32,140)*t.ry}}
 function point(a,scale=1){let t=tracks[track],d=dims();let wobble=1+t.a*Math.sin(2*a+.4)+t.b*Math.sin(3*a+1.1)+t.c*Math.cos(5*a-.6);return {x:d.cx+Math.cos(a)*d.rx*wobble*scale,y:d.cy+Math.sin(a)*d.ry*wobble*scale}}
@@ -83,6 +87,7 @@ let p=point(angle),q=point(angle+.01);car(p.x,p.y,Math.atan2(q.y-p.y,q.x-p.x),'#
 ctx.fillStyle='rgba(5,12,22,.8)';ctx.fillRect(12,12,Math.min(260,W-24),42);ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.fillText((track+1)+' / 30  •  '+t.name.toUpperCase(),22,38)}
 let last=performance.now();function frame(now){let dt=Math.min((now-last)/1000,.04);last=now;if(!finished){elapsed+=dt;let accel=gas?92:-24;speed=Math.max(0,Math.min(290,speed+accel*dt-(braking?180*dt:0)));angle+=(steer*speed/290)*dt*1.35;progress+=speed/290*dt*.18;rivals.forEach(r=>r.a+=r.s*dt*(.7+speed/500));if(progress>=1){progress=0;lap++;if(lap>3){finished=true;lap=3;if(mode==='career'){careerWins++;if(careerWins>=6)careerLevel=2;else if(careerWins>=3)careerLevel=1;updateSeries();$('message').textContent='FINISH! '+seriesNames[careerLevel]+' · Career wins: '+careerWins+'/6. Change circuit to race again.'}else{$('message').textContent='PRACTICE FINISHED! Switch to Career when you are ready.'}}}}
 $('speed').textContent=Math.round(speed);$('lap').textContent=lap+'/3';$('pos').textContent='1/4';if(best===0&&elapsed>0&&lap>1){best=elapsed;$('best').textContent=best.toFixed(1)+'s'}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-updateSeries();\n})();
+updateSeries();
+})();
 </script>
 </body></html>
