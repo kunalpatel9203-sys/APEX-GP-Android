@@ -160,13 +160,15 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
             FormulaAIOpponent ai = opponent.AddComponent<FormulaAIOpponent>();
             int startIndex = Mathf.RoundToInt(angle / (Mathf.PI * 2f) * pathCount);
             ai.Configure(controller, racingLine, startIndex);
+            FormulaRaceProgress aiRace = opponent.AddComponent<FormulaRaceProgress>();
+            aiRace.Configure(new Vector3(0f, 0f, trackRadiusZ), Vector3.right, 5);
         }
     }
 
     private FormulaCarController BuildPlayerCar()
     {
         GameObject car = new GameObject("APEX_Player_Formula_Car");
-        car.transform.position = new Vector3(0f, 0.1f, trackRadiusZ);
+        car.transform.position = new Vector3(-7f, 0.1f, trackRadiusZ);
         car.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
 
         Rigidbody body = car.AddComponent<Rigidbody>();
@@ -187,6 +189,8 @@ public sealed class APEXDrivingSceneBootstrap : MonoBehaviour
 
         FormulaCarController controller = car.AddComponent<FormulaCarController>();
         controller.ConfigureWheelColliders(fl, fr, rl, rr);
+        FormulaRaceProgress raceProgress = car.AddComponent<FormulaRaceProgress>();
+        raceProgress.Configure(new Vector3(0f, 0f, trackRadiusZ), Vector3.right, 5);
         car.AddComponent<FormulaCarVisualBuilder>();
         return controller;
     }
